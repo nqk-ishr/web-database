@@ -1,8 +1,14 @@
-# Chạy một lần để áp dụng migration (xem docker-compose.yml, dịch vụ "migrate")
+# Mục đích: đóng gói Alembic thành image để cập nhật cấu trúc CSDL (migration).
+# Container chạy một lần trước khi backend khởi động rồi tự thoát (dịch vụ "migrate" trong docker-compose.yml).
+
+# Image Python gọn nhẹ làm nền
 FROM python:3.12-slim
 WORKDIR /work
+# Cài Alembic và driver PostgreSQL
 COPY requirements-migrations.txt .
 RUN pip install --no-cache-dir -r requirements-migrations.txt
+# Chép cấu hình, schema gốc và các file migration
 COPY alembic.ini schema.sql ./
 COPY migrations ./migrations
+# Đưa CSDL lên phiên bản mới nhất
 CMD ["alembic", "upgrade", "head"]

@@ -1,5 +1,7 @@
 -- =====================================================================
 -- schema.sql
+-- Mục đích: tạo toàn bộ cấu trúc CSDL: bảng, kiểu dữ liệu, ràng buộc, chỉ mục và trigger kiểm tra luật.
+-- Docker tự nạp file này ở lần chạy đầu tiên.
 -- Hệ thống web quản lý phương tiện giao thông (PostgreSQL 12+)
 -- 16 bảng: đăng ký/sang tên, vi phạm/nộp phạt, bảo hiểm TNDS.
 --
@@ -14,6 +16,7 @@
 --    đã gợi ý ở cuối file.
 -- =====================================================================
 
+-- Gom toàn bộ file vào một transaction: lỗi giữa chừng thì không tạo gì cả
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;   -- cho EXCLUDE (vehicle_id WITH =, range WITH &&)
@@ -21,19 +24,29 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;   -- cho EXCLUDE (vehicle_id WITH =, 
 -- ---------------------------------------------------------------------
 -- 1. KIỂU ENUM
 -- ---------------------------------------------------------------------
+-- Trạng thái của xe
 CREATE TYPE vehicle_status   AS ENUM ('normal', 'stolen', 'revoked');
+-- Loại hồ sơ
 CREATE TYPE request_type     AS ENUM ('new_registration', 'transfer');
+-- Trạng thái hồ sơ đăng ký/sang tên
 CREATE TYPE request_status   AS ENUM ('pending_confirmation', 'pending_approval', 'needs_more_info',
                                       'approved', 'rejected', 'cancelled');
+-- Trạng thái vi phạm
 CREATE TYPE violation_status AS ENUM ('recorded', 'verified', 'notified', 'paid', 'cancelled');
+-- Kết quả giao dịch thanh toán
 CREATE TYPE txn_status       AS ENUM ('success', 'failed');
+-- Trạng thái hợp đồng bảo hiểm
 CREATE TYPE policy_status    AS ENUM ('pending_payment', 'active', 'cancelled');
+-- Loại yêu cầu bồi thường
 CREATE TYPE claim_type       AS ENUM ('accident', 'theft');
+-- Trạng thái yêu cầu bồi thường
 CREATE TYPE claim_status     AS ENUM ('pending_review', 'needs_more_info', 'approved',
                                       'rejected', 'paid', 'cancelled');
+-- Loại sự kiện trong lịch sử xe
 CREATE TYPE vehicle_event    AS ENUM ('registered', 'ownership_transferred', 'reported_stolen',
                                       'found', 'revoked');
 
+-- Ghi nhãn tiếng Việt cho từng kiểu ENUM
 COMMENT ON TYPE vehicle_status   IS 'normal=Bình thường, stolen=Báo mất, revoked=Đã thu hồi (cuối)';
 COMMENT ON TYPE request_type     IS 'new_registration=Đăng ký mới, transfer=Sang tên';
 COMMENT ON TYPE request_status   IS 'pending_confirmation=Chờ xác nhận (bên mua), pending_approval=Chờ duyệt, needs_more_info=Cần bổ sung, approved=Đã duyệt, rejected=Từ chối, cancelled=Đã hủy';
@@ -47,12 +60,14 @@ COMMENT ON TYPE vehicle_event    IS 'registered=Đăng ký mới, ownership_tran
 -- ---------------------------------------------------------------------
 -- 2. NGƯỜI DÙNG VÀ DANH MỤC
 -- ---------------------------------------------------------------------
+-- Vai trò người dùng
 CREATE TABLE roles (
     role_id   SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, -- Tự động sinh role id khi tạo record 
     code      VARCHAR(30)  NOT NULL UNIQUE, -- Giúp 2 record sẽ khác nhau thuộc tính này, một bảng có thể có nhiều UNIQUE
     name      VARCHAR(100) NOT NULL 
 );
 
+-- Công ty bảo hiểm
 CREATE TABLE insurers (
     insurer_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     code       VARCHAR(30)  NOT NULL UNIQUE,
@@ -61,6 +76,7 @@ CREATE TABLE insurers (
     is_active  BOOLEAN      NOT NULL DEFAULT TRUE
 );
 
+-- Tài khoản của mọi người dùng (chủ xe, cán bộ, quản trị)
 CREATE TABLE users (
     user_id       BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     role_id       SMALLINT     NOT NULL REFERENCES roles(role_id),
@@ -76,6 +92,7 @@ CREATE TABLE users (
     CONSTRAINT ck_users_citizen_format CHECK (citizen_id IS NULL OR citizen_id ~ '^[0-9]{9,12}$')
 );
 
+-- Loại xe và mục đích sử dụng
 CREATE TABLE vehicle_types (
     vehicle_type_id SMALLINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name            VARCHAR(100) NOT NULL,
@@ -83,6 +100,7 @@ CREATE TABLE vehicle_types (
     CONSTRAINT uq_vehicle_types UNIQUE (name, usage_purpose)
 );
 
+-- Loại lỗi vi phạm và khung mức phạt
 CREATE TABLE violation_types (
     violation_type_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     code        VARCHAR(40)   NOT NULL UNIQUE,
@@ -93,6 +111,7 @@ CREATE TABLE violation_types (
     CONSTRAINT ck_violation_types_fine CHECK (min_fine >= 0 AND max_fine >= min_fine)
 );
 
+-- Camera phạt nguội
 CREATE TABLE cameras (
     camera_id     INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     code          VARCHAR(30)  NOT NULL UNIQUE,
@@ -102,6 +121,7 @@ CREATE TABLE cameras (
 -- ---------------------------------------------------------------------
 -- 3. PHƯƠNG TIỆN VÀ CHỦ SỞ HỮU
 -- ---------------------------------------------------------------------
+-- Phương tiện đã đăng ký
 CREATE TABLE vehicles (
     vehicle_id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     plate_number      VARCHAR(15) NOT NULL UNIQUE, -- biển số xe
@@ -115,6 +135,7 @@ CREATE TABLE vehicles (
     CONSTRAINT ck_vehicles_year  CHECK (manufacture_year BETWEEN 1950 AND 2100)
 );
 
+-- Lịch sử chủ sở hữu của từng xe
 CREATE TABLE ownership_history (
     ownership_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     vehicle_id   BIGINT      NOT NULL REFERENCES vehicles(vehicle_id),
@@ -129,6 +150,7 @@ CREATE TABLE ownership_history (
 -- một xe chỉ có một chủ hiện hành
 CREATE UNIQUE INDEX uq_ownership_one_current ON ownership_history (vehicle_id) WHERE valid_to IS NULL;
 
+-- Hồ sơ đăng ký xe mới và sang tên
 CREATE TABLE registration_requests ( -- đăng ký mới hoặc sang tên
     request_id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     request_type              request_type   NOT NULL,
@@ -174,6 +196,7 @@ CREATE UNIQUE INDEX uq_req_open_new_engine ON registration_requests (declared_en
 -- ---------------------------------------------------------------------
 -- 4. VI PHẠM VÀ NỘP PHẠT
 -- ---------------------------------------------------------------------
+-- Vi phạm do camera ghi nhận
 CREATE TABLE violations (
     violation_id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     vehicle_id            BIGINT REFERENCES vehicles(vehicle_id),            -- NULL nếu biển số không khớp xe nào
@@ -204,6 +227,7 @@ CREATE TABLE violations (
     CONSTRAINT ck_vio_cancel_reason CHECK (status <> 'cancelled' OR cancelled_reason IS NOT NULL)
 );
 
+-- Giao dịch nộp phạt
 CREATE TABLE payments (
     payment_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     violation_id BIGINT NOT NULL REFERENCES violations(violation_id),
@@ -224,6 +248,7 @@ CREATE UNIQUE INDEX uq_payment_one_success ON payments (violation_id) WHERE stat
 -- ---------------------------------------------------------------------
 -- 5. BẢO HIỂM
 -- ---------------------------------------------------------------------
+-- Gói bảo hiểm do công ty cung cấp
 CREATE TABLE insurance_products (
     product_id      INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     insurer_id      INT      NOT NULL REFERENCES insurers(insurer_id),
@@ -238,6 +263,7 @@ CREATE TABLE insurance_products (
     CONSTRAINT ck_products_values CHECK (premium > 0 AND liability_limit > 0 AND term_months BETWEEN 1 AND 36)
 );
 
+-- Hợp đồng bảo hiểm của xe
 CREATE TABLE insurance_policies (
     policy_id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     certificate_code VARCHAR(40) UNIQUE,              -- sinh khi hợp đồng có hiệu lực
@@ -264,6 +290,7 @@ CREATE TABLE insurance_policies (
 -- mỗi xe tối đa một hợp đồng đang chờ thanh toán
 CREATE UNIQUE INDEX uq_policy_one_pending ON insurance_policies (vehicle_id) WHERE status = 'pending_payment';
 
+-- Giao dịch thanh toán phí bảo hiểm
 CREATE TABLE policy_payments (
     policy_payment_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     policy_id   BIGINT NOT NULL REFERENCES insurance_policies(policy_id),
@@ -279,6 +306,7 @@ CREATE TABLE policy_payments (
 -- mỗi hợp đồng tối đa một giao dịch phí thành công
 CREATE UNIQUE INDEX uq_policy_payment_one_success ON policy_payments (policy_id) WHERE status = 'success';
 
+-- Yêu cầu bồi thường
 CREATE TABLE insurance_claims (
     claim_id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     policy_id        BIGINT NOT NULL REFERENCES insurance_policies(policy_id),
@@ -313,6 +341,7 @@ CREATE UNIQUE INDEX uq_claim_one_open_theft ON insurance_claims (policy_id)
 -- ---------------------------------------------------------------------
 -- 6. LỊCH SỬ TRẠNG THÁI XE (tạo sau vì tham chiếu hồ sơ và yêu cầu bồi thường)
 -- ---------------------------------------------------------------------
+-- Nhật ký thay đổi trạng thái của xe
 CREATE TABLE vehicle_status_history (
     history_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     vehicle_id BIGINT NOT NULL REFERENCES vehicles(vehicle_id),
@@ -337,18 +366,22 @@ CREATE TABLE vehicle_status_history (
 -- ---------------------------------------------------------------------
 -- 7. CHỈ MỤC (khóa ngoại và truy vấn nghiệp vụ)
 -- ---------------------------------------------------------------------
+-- Index cho người dùng, xe và chủ sở hữu
 CREATE INDEX ix_users_role            ON users (role_id);
 CREATE INDEX ix_users_insurer         ON users (insurer_id) WHERE insurer_id IS NOT NULL;
 CREATE INDEX ix_vehicles_type         ON vehicles (vehicle_type_id);
 CREATE INDEX ix_ownership_owner       ON ownership_history (owner_id, valid_to);
+-- Index cho hồ sơ
 CREATE INDEX ix_req_status            ON registration_requests (status, submitted_at);
 CREATE INDEX ix_req_requester         ON registration_requests (requester_id);
 CREATE INDEX ix_req_buyer             ON registration_requests (buyer_id) WHERE buyer_id IS NOT NULL;
+-- Index cho vi phạm và nộp phạt
 CREATE INDEX ix_vio_liable            ON violations (liable_owner_id, status);
 CREATE INDEX ix_vio_type              ON violations (violation_type_id);
 CREATE INDEX ix_vio_camera            ON violations (camera_id);
 CREATE INDEX ix_vio_status_due        ON violations (status, due_date);
 CREATE INDEX ix_pay_violation         ON payments (violation_id);
+-- Index cho bảo hiểm và bồi thường
 CREATE INDEX ix_products_insurer      ON insurance_products (insurer_id);
 CREATE INDEX ix_products_vehicle_type ON insurance_products (vehicle_type_id);
 CREATE INDEX ix_policies_vehicle_end  ON insurance_policies (vehicle_id, end_date);
@@ -356,6 +389,7 @@ CREATE INDEX ix_policies_active_end   ON insurance_policies (end_date) WHERE sta
 CREATE INDEX ix_policy_pay_policy     ON policy_payments (policy_id);
 CREATE INDEX ix_claims_policy_status  ON insurance_claims (policy_id, status);
 CREATE INDEX ix_claims_status         ON insurance_claims (status);
+-- Index xem lịch sử xe, mới nhất trước
 CREATE INDEX ix_vsh_vehicle_time      ON vehicle_status_history (vehicle_id, changed_at DESC);
 
 -- ---------------------------------------------------------------------
@@ -376,6 +410,7 @@ LANGUAGE sql STABLE AS $$
     LIMIT 1
 $$;
 
+-- Tự cập nhật cột updated_at mỗi khi sửa dòng
 CREATE FUNCTION fn_touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     NEW.updated_at := now();
@@ -398,6 +433,7 @@ END $$;
 -- ---------------------------------------------------------------------
 -- 9. TRIGGER: NGƯỜI DÙNG
 -- ---------------------------------------------------------------------
+-- Chỉ nhân viên bảo hiểm mới được gắn công ty bảo hiểm, và bắt buộc phải có
 CREATE FUNCTION fn_users_check_insurer() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     v_code TEXT;
@@ -411,6 +447,7 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi thêm hoặc sửa người dùng
 CREATE TRIGGER trg_users_check_insurer
     BEFORE INSERT OR UPDATE OF role_id, insurer_id ON users
     FOR EACH ROW EXECUTE FUNCTION fn_users_check_insurer();
@@ -418,12 +455,14 @@ CREATE TRIGGER trg_users_check_insurer
 -- ---------------------------------------------------------------------
 -- 10. TRIGGER: XE VÀ HỒ SƠ ĐĂNG KÝ / SANG TÊN
 -- ---------------------------------------------------------------------
+-- Các bước chuyển trạng thái hợp lệ của xe
 CREATE TRIGGER trg_vehicles_transitions
     BEFORE UPDATE OF status ON vehicles
     FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status)
     EXECUTE FUNCTION fn_enforce_status_transitions(
         '{"normal":["stolen"],"stolen":["normal","revoked"]}');
 
+-- Các bước chuyển trạng thái hợp lệ của hồ sơ
 CREATE TRIGGER trg_requests_transitions
     BEFORE UPDATE OF status ON registration_requests
     FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status)
@@ -454,6 +493,7 @@ BEGIN
     END IF;
 END $$;
 
+-- Kiểm tra hồ sơ khi mới gửi
 CREATE FUNCTION fn_requests_before_insert() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NEW.request_type = 'transfer' THEN
@@ -470,6 +510,7 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi thêm hồ sơ
 CREATE TRIGGER trg_requests_before_insert
     BEFORE INSERT ON registration_requests
     FOR EACH ROW EXECUTE FUNCTION fn_requests_before_insert();
@@ -481,12 +522,14 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi duyệt hồ sơ sang tên
 CREATE TRIGGER trg_requests_before_approve
     BEFORE UPDATE OF status ON registration_requests
     FOR EACH ROW WHEN (NEW.request_type = 'transfer' AND NEW.status = 'approved'
                        AND OLD.status IS DISTINCT FROM NEW.status)
     EXECUTE FUNCTION fn_requests_before_approve();
 
+-- Cập nhật updated_at của hồ sơ
 CREATE TRIGGER trg_requests_touch
     BEFORE UPDATE ON registration_requests
     FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at();
@@ -494,6 +537,7 @@ CREATE TRIGGER trg_requests_touch
 -- ---------------------------------------------------------------------
 -- 11. TRIGGER: VI PHẠM VÀ NỘP PHẠT
 -- ---------------------------------------------------------------------
+-- Các bước chuyển trạng thái hợp lệ của vi phạm
 CREATE TRIGGER trg_violations_transitions
     BEFORE UPDATE OF status ON violations
     FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status)
@@ -502,6 +546,7 @@ CREATE TRIGGER trg_violations_transitions
           "verified":["notified","cancelled"],
           "notified":["paid"]}');
 
+-- Kiểm tra người chịu phạt, mức phạt và giao dịch nộp phạt
 CREATE FUNCTION fn_violations_checks() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     t violation_types%ROWTYPE;
@@ -529,11 +574,13 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi thêm hoặc sửa vi phạm
 CREATE TRIGGER trg_violations_checks
     BEFORE INSERT OR UPDATE OF vehicle_id, liable_owner_id, occurred_at, fine_amount,
                                violation_type_id, status ON violations
     FOR EACH ROW EXECUTE FUNCTION fn_violations_checks();
 
+-- Cập nhật updated_at của vi phạm
 CREATE TRIGGER trg_violations_touch
     BEFORE UPDATE ON violations
     FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at();
@@ -558,6 +605,7 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi thêm giao dịch nộp phạt
 CREATE TRIGGER trg_payments_before_insert
     BEFORE INSERT ON payments
     FOR EACH ROW EXECUTE FUNCTION fn_payments_before_insert();
@@ -565,6 +613,7 @@ CREATE TRIGGER trg_payments_before_insert
 -- ---------------------------------------------------------------------
 -- 12. TRIGGER: HỢP ĐỒNG BẢO HIỂM
 -- ---------------------------------------------------------------------
+-- Các bước chuyển trạng thái hợp lệ của hợp đồng
 CREATE TRIGGER trg_policies_transitions
     BEFORE UPDATE OF status ON insurance_policies
     FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status)
@@ -605,6 +654,7 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi tạo hợp đồng
 CREATE TRIGGER trg_policies_before_insert
     BEFORE INSERT ON insurance_policies
     FOR EACH ROW EXECUTE FUNCTION fn_policies_before_insert();
@@ -625,6 +675,7 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi đổi trạng thái hợp đồng
 CREATE TRIGGER trg_policies_before_update
     BEFORE UPDATE OF status ON insurance_policies
     FOR EACH ROW EXECUTE FUNCTION fn_policies_before_update();
@@ -648,6 +699,7 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi thêm giao dịch phí
 CREATE TRIGGER trg_policy_payments_before_insert
     BEFORE INSERT ON policy_payments
     FOR EACH ROW EXECUTE FUNCTION fn_policy_payments_before_insert();
@@ -655,6 +707,7 @@ CREATE TRIGGER trg_policy_payments_before_insert
 -- ---------------------------------------------------------------------
 -- 13. TRIGGER: YÊU CẦU BỒI THƯỜNG
 -- ---------------------------------------------------------------------
+-- Các bước chuyển trạng thái hợp lệ của yêu cầu bồi thường
 CREATE TRIGGER trg_claims_transitions
     BEFORE UPDATE OF status ON insurance_claims
     FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status)
@@ -704,6 +757,7 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi thêm yêu cầu bồi thường
 CREATE TRIGGER trg_claims_before_insert
     BEFORE INSERT ON insurance_claims
     FOR EACH ROW EXECUTE FUNCTION fn_claims_before_insert();
@@ -748,10 +802,12 @@ BEGIN
     RETURN NEW;
 END $$;
 
+-- Chạy hàm trên khi sửa yêu cầu bồi thường
 CREATE TRIGGER trg_claims_before_update
     BEFORE UPDATE ON insurance_claims
     FOR EACH ROW EXECUTE FUNCTION fn_claims_before_update();
 
+-- Cập nhật updated_at của yêu cầu bồi thường
 CREATE TRIGGER trg_claims_touch
     BEFORE UPDATE ON insurance_claims
     FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at();
@@ -776,6 +832,7 @@ COMMENT ON TABLE policy_payments        IS 'Giao dịch thanh toán phí bảo h
 COMMENT ON TABLE insurance_claims       IS 'Yêu cầu bồi thường (tai nạn, mất cắp)';
 COMMENT ON TABLE vehicle_status_history IS 'Mọi thay đổi trạng thái xe và sự kiện đăng ký, sang tên';
 
+-- Lưu tất cả thay đổi
 COMMIT;
 
 -- =====================================================================
