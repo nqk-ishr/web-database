@@ -158,6 +158,8 @@ database/scripts/run_explain.sh after       # ghi database/report/after/
 
 **Kết quả:** số dòng `<tr>` giảm từ **51.502 xuống 302** (giảm hơn 99%).
 
+**Quan sát khi dùng:** trước khi sửa, khi cuộn qua bảng đầu tiên trang có khựng nhẹ một nhịp (không đáng kể); sau khi sửa không còn hiện tượng này. Đây là nhận xét quan sát bằng mắt, chưa đo bằng công cụ.
+
 **Hạn chế còn lại:** API `/reports/unpaid-fines` vẫn trả toàn bộ 49.025 dòng (6,5 MB, khoảng 2 giây). Đề xuất cải tiến: phân trang phía backend (`page`/`size`, giống các API danh sách khác) và trả thêm tổng số dòng.
 
 ![Số dòng sau khi sửa](img/05-report-after-console-302.png)
