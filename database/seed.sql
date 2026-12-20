@@ -1,5 +1,6 @@
 -- =====================================================================
 -- seed.sql — Dữ liệu mẫu (danh mục + demo) khớp với schema.sql (16 bảng)
+-- Mục đích: nạp sẵn danh mục, tài khoản, xe, vi phạm, hợp đồng... để chạy thử và demo hệ thống.
 -- Chạy:  psql -v ON_ERROR_STOP=1 -d <db> -f schema.sql
 --        psql -v ON_ERROR_STOP=1 -d <db> -f seed.sql
 -- Các bảng phải đang TRỐNG.
@@ -24,8 +25,10 @@
 --  * Vi phạm 7: biển số không khớp xe nào (vehicle_id NULL, chờ cán bộ hủy).
 -- =====================================================================
 
+-- Nạp tất cả trong một transaction: lỗi thì không có dữ liệu nào được lưu
 BEGIN;
 
+-- Tạm tắt trigger để nạp được dữ liệu trong quá khứ
 ALTER TABLE users                 DISABLE TRIGGER USER;
 ALTER TABLE vehicles              DISABLE TRIGGER USER;
 ALTER TABLE registration_requests DISABLE TRIGGER USER;
@@ -38,6 +41,7 @@ ALTER TABLE insurance_claims      DISABLE TRIGGER USER;
 -- ---------------------------------------------------------------------
 -- 1. roles
 -- ---------------------------------------------------------------------
+-- Năm vai trò của hệ thống
 INSERT INTO roles (role_id, code, name) OVERRIDING SYSTEM VALUE VALUES
 (1, 'owner',             'Chủ phương tiện'),
 (2, 'registrar',         'Cán bộ đăng ký phương tiện'),
@@ -48,6 +52,7 @@ INSERT INTO roles (role_id, code, name) OVERRIDING SYSTEM VALUE VALUES
 -- ---------------------------------------------------------------------
 -- 2. insurers
 -- ---------------------------------------------------------------------
+-- Các công ty bảo hiểm mẫu
 INSERT INTO insurers (insurer_id, code, name, hotline) OVERRIDING SYSTEM VALUE VALUES
 (1, 'DEMO_A', 'Công ty Bảo hiểm Demo A', '1900000001'),
 (2, 'DEMO_B', 'Công ty Bảo hiểm Demo B', '1900000002');
@@ -80,6 +85,7 @@ INSERT INTO users (user_id, role_id, insurer_id, username, password_hash, full_n
 -- ---------------------------------------------------------------------
 -- 4. vehicle_types
 -- ---------------------------------------------------------------------
+-- Các loại xe mẫu
 INSERT INTO vehicle_types (vehicle_type_id, name, usage_purpose) OVERRIDING SYSTEM VALUE VALUES
 (1,  'Xe máy dưới 175cc',     'cá nhân'),
 (2,  'Mô tô phân khối lớn',   'cá nhân'),
@@ -206,6 +212,7 @@ INSERT INTO payments (payment_id, violation_id, paid_by, fine_amount, late_fee, 
 -- ---------------------------------------------------------------------
 -- 12. insurance_products (phí, hạn mức giả lập)
 -- ---------------------------------------------------------------------
+-- Các gói bảo hiểm mẫu
 INSERT INTO insurance_products (product_id, insurer_id, vehicle_type_id, name, premium, term_months, liability_limit, includes_theft) OVERRIDING SYSTEM VALUE VALUES
 (1,  1, 1, 'Cơ bản',               70000,   12, 150000000, FALSE),
 (2,  1, 1, 'Mở rộng (có mất cắp)', 250000,  12, 150000000, TRUE),
@@ -278,6 +285,7 @@ INSERT INTO insurance_claims
 -- ---------------------------------------------------------------------
 -- 16. vehicle_status_history
 -- ---------------------------------------------------------------------
+-- Lịch sử sự kiện của các xe mẫu
 INSERT INTO vehicle_status_history
     (history_id, vehicle_id, event_type, old_status, new_status, reason, actor_id, request_id, claim_id, changed_at) OVERRIDING SYSTEM VALUE VALUES
 (1,  1, 'registered',            NULL,     'normal', 'Đăng ký mới',                                        1,  1,    NULL, '2021-04-20 09:00:00+07'),
@@ -393,6 +401,7 @@ BEGIN
     END IF;
 END $$;
 
+-- Bật lại trigger
 ALTER TABLE users                 ENABLE TRIGGER USER;
 ALTER TABLE vehicles              ENABLE TRIGGER USER;
 ALTER TABLE registration_requests ENABLE TRIGGER USER;
@@ -402,4 +411,5 @@ ALTER TABLE insurance_policies    ENABLE TRIGGER USER;
 ALTER TABLE policy_payments       ENABLE TRIGGER USER;
 ALTER TABLE insurance_claims      ENABLE TRIGGER USER;
 
+-- Lưu tất cả dữ liệu
 COMMIT;

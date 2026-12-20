@@ -1,5 +1,7 @@
 // ============================================================
 // HỆ THỐNG WEB QUẢN LÝ PHƯƠNG TIỆN GIAO THÔNG - PostgreSQL
+// Mục đích: mô tả CSDL bằng ngôn ngữ DBML để vẽ sơ đồ quan hệ giữa các bảng (ERD).
+// Chỉ dùng để xem và làm báo cáo, hệ thống không chạy file này.
 // Nghiệp vụ: Đăng ký, Sang tên | Phạt nguội | Bảo hiểm TNDS bắt buộc
 // Viết theo đúng database/schema.sql (16 bảng) + 2 bảng từ migration Alembic
 // (0002 audit_log, 0003 attachments). Dán nguyên file này vào https://dbdiagram.io
@@ -8,6 +10,7 @@
 // các ràng buộc đó ghi trong note của cột/bảng/chỉ mục.
 // ============================================================
 
+// Thông tin chung của project
 Project vehicle_management {
   database_type: 'PostgreSQL'
   Note: 'CSDL hệ thống quản lý phương tiện giao thông và bảo hiểm TNDS - 16 bảng (schema.sql) + 2 bảng migration, chuẩn hóa 3NF'
@@ -17,17 +20,20 @@ Project vehicle_management {
 // ENUM
 // ------------------------------------------------------------
 
+// Trạng thái của xe
 Enum vehicle_status {
   normal  [note: 'Bình thường']
   stolen  [note: 'Báo mất']
   revoked [note: 'Đã thu hồi (cuối)']
 }
 
+// Loại hồ sơ
 Enum request_type {
   new_registration [note: 'Đăng ký mới']
   transfer         [note: 'Sang tên']
 }
 
+// Trạng thái hồ sơ đăng ký/sang tên
 Enum request_status {
   pending_confirmation [note: 'Chờ xác nhận (bên mua) - chỉ sang tên']
   pending_approval     [note: 'Chờ duyệt']
@@ -37,6 +43,7 @@ Enum request_status {
   cancelled            [note: 'Đã hủy (cuối)']
 }
 
+// Trạng thái vi phạm
 Enum violation_status {
   recorded  [note: 'Mới ghi nhận']
   verified  [note: 'Đã xác minh']
@@ -45,22 +52,26 @@ Enum violation_status {
   cancelled [note: 'Đã hủy (cuối). Quá hạn không lưu: suy ra từ due_date']
 }
 
+// Kết quả giao dịch thanh toán
 Enum txn_status {
   success [note: 'Thành công']
   failed  [note: 'Thất bại']
 }
 
+// Trạng thái hợp đồng bảo hiểm
 Enum policy_status {
   pending_payment [note: 'Chờ thanh toán']
   active          [note: 'Hiệu lực. Hết hạn không lưu: suy ra từ end_date']
   cancelled       [note: 'Đã hủy (cuối)']
 }
 
+// Loại yêu cầu bồi thường
 Enum claim_type {
   accident [note: 'Tai nạn']
   theft    [note: 'Mất cắp']
 }
 
+// Trạng thái yêu cầu bồi thường
 Enum claim_status {
   pending_review  [note: 'Chờ thẩm định']
   needs_more_info [note: 'Cần bổ sung']
@@ -70,6 +81,7 @@ Enum claim_status {
   cancelled       [note: 'Đã hủy (cuối)']
 }
 
+// Loại sự kiện trong lịch sử xe
 Enum vehicle_event {
   registered            [note: 'Đăng ký mới: NULL -> normal']
   ownership_transferred [note: 'Sang tên: normal -> normal']
@@ -82,6 +94,7 @@ Enum vehicle_event {
 // NHÓM 1: NGƯỜI DÙNG VÀ DANH MỤC
 // ============================================================
 
+// Vai trò người dùng
 Table roles {
   role_id smallint [pk, increment]
   code    varchar(30)  [not null, unique, note: 'owner, registrar, violation_officer, insurance_staff, admin']
@@ -90,6 +103,7 @@ Table roles {
   Note: 'Vai trò: owner, registrar, violation_officer, insurance_staff, admin'
 }
 
+// Công ty bảo hiểm
 Table insurers {
   insurer_id int [pk, increment]
   code       varchar(30)  [not null, unique]
@@ -100,6 +114,7 @@ Table insurers {
   Note: 'Công ty bảo hiểm (danh mục)'
 }
 
+// Tài khoản của mọi người dùng
 Table users {
   user_id       bigint [pk, increment]
   role_id       smallint     [not null, ref: > roles.role_id]
@@ -121,6 +136,7 @@ Table users {
   Note: 'Chủ xe, cán bộ, nhân viên bảo hiểm, quản trị dùng chung; phân biệt bằng role_id'
 }
 
+// Loại xe và mục đích sử dụng
 Table vehicle_types {
   vehicle_type_id smallint [pk, increment]
   name            varchar(100) [not null]
@@ -133,6 +149,7 @@ Table vehicle_types {
   Note: 'Loại xe và công năng (danh mục)'
 }
 
+// Loại lỗi vi phạm và khung mức phạt
 Table violation_types {
   violation_type_id int [pk, increment]
   code        varchar(40)   [not null, unique]
@@ -144,6 +161,7 @@ Table violation_types {
   Note: 'Danh mục lỗi và khung mức phạt. CHECK ck_violation_types_fine: min_fine >= 0 AND max_fine >= min_fine'
 }
 
+// Camera phạt nguội
 Table cameras {
   camera_id     int [pk, increment]
   code          varchar(30)  [not null, unique]
@@ -156,6 +174,7 @@ Table cameras {
 // NHÓM 2: PHƯƠNG TIỆN VÀ CHỦ SỞ HỮU
 // ============================================================
 
+// Phương tiện đã đăng ký
 Table vehicles {
   vehicle_id       bigint [pk, increment]
   plate_number     varchar(15) [not null, unique, note: 'CHECK ck_vehicles_plate: viết hoa, không khoảng trắng đầu/cuối, khác rỗng']
@@ -173,6 +192,7 @@ Table vehicles {
   Note: 'Phương tiện; status theo vòng đời normal -> stolen -> normal/revoked'
 }
 
+// Lịch sử chủ sở hữu của từng xe
 Table ownership_history {
   ownership_id bigint [pk, increment]
   vehicle_id   bigint      [not null, ref: > vehicles.vehicle_id]
@@ -189,6 +209,7 @@ Table ownership_history {
 EXCLUDE ex_ownership_no_overlap USING gist (vehicle_id WITH =, tstzrange(valid_from, valid_to) WITH &&): các khoảng sở hữu của một xe không chồng lấn.'''
 }
 
+// Hồ sơ đăng ký xe mới và sang tên
 Table registration_requests {
   request_id                bigint [pk, increment]
   request_type              request_type   [not null]
@@ -225,6 +246,7 @@ Trigger: chuyển trạng thái hợp lệ; sang tên chỉ do chủ hiện hàn
 // NHÓM 3: VI PHẠM VÀ NỘP PHẠT
 // ============================================================
 
+// Vi phạm do camera ghi nhận
 Table violations {
   violation_id          bigint [pk, increment]
   vehicle_id            bigint [ref: > vehicles.vehicle_id, note: 'NULL nếu biển số không khớp xe nào']
@@ -256,6 +278,7 @@ CHECK: ck_vio_fine_nonneg, ck_vio_owner_needs_vehicle, ck_vio_vehicle_required, 
 Chỉ mục hiệu năng (vehicle_id, status) và (occurred_at) để dành cho phần EXPLAIN, chưa tạo.'''
 }
 
+// Giao dịch nộp phạt
 Table payments {
   payment_id   bigint [pk, increment]
   violation_id bigint [not null, ref: > violations.violation_id]
@@ -280,6 +303,7 @@ Table payments {
 // NHÓM 4: BẢO HIỂM
 // ============================================================
 
+// Gói bảo hiểm do công ty cung cấp
 Table insurance_products {
   product_id      int [pk, increment]
   insurer_id      int      [not null, ref: > insurers.insurer_id]
@@ -300,6 +324,7 @@ Table insurance_products {
   Note: 'Gói bảo hiểm TNDS của từng công ty theo loại xe. CHECK ck_products_values'
 }
 
+// Hợp đồng bảo hiểm của xe
 Table insurance_policies {
   policy_id        bigint [pk, increment]
   certificate_code varchar(40) [unique, note: 'Sinh khi hợp đồng có hiệu lực: BH-<policy_id 10 số>']
@@ -327,6 +352,7 @@ EXCLUDE ex_policy_no_overlap USING gist (vehicle_id WITH =, daterange(start_date
 Trigger: pending_payment -> active (cần policy_payment success) | cancelled; gói đúng loại xe, xe Bình thường.'''
 }
 
+// Giao dịch thanh toán phí bảo hiểm
 Table policy_payments {
   policy_payment_id bigint [pk, increment]
   policy_id   bigint [not null, ref: > insurance_policies.policy_id]
@@ -345,6 +371,7 @@ Table policy_payments {
   Note: 'Giao dịch thanh toán phí bảo hiểm qua cổng mô phỏng'
 }
 
+// Yêu cầu bồi thường
 Table insurance_claims {
   claim_id         bigint [pk, increment]
   policy_id        bigint [not null, ref: > insurance_policies.policy_id]
@@ -378,6 +405,7 @@ Trigger: pending_review -> approved | rejected | needs_more_info | cancelled; ne
 // NHÓM 5: LỊCH SỬ TRẠNG THÁI XE
 // ============================================================
 
+// Nhật ký thay đổi trạng thái của xe
 Table vehicle_status_history {
   history_id bigint [pk, increment]
   vehicle_id bigint [not null, ref: > vehicles.vehicle_id]
@@ -401,6 +429,7 @@ Table vehicle_status_history {
 // NHÓM 6: BẢNG TỪ MIGRATION (0002, 0003) - không nằm trong schema.sql
 // ============================================================
 
+// Nhật ký thao tác của cán bộ và quản trị
 Table audit_log {
   audit_id    bigint [pk, increment]
   actor_id    bigint [ref: > users.user_id]
@@ -419,6 +448,7 @@ Table audit_log {
   Note: 'Nhật ký thao tác của cán bộ và quản trị (migration 0002)'
 }
 
+// Tệp đính kèm của hồ sơ và yêu cầu bồi thường
 Table attachments {
   attachment_id bigint [pk, increment]
   request_id    bigint [ref: > registration_requests.request_id]
