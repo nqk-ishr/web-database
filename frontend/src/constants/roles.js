@@ -18,3 +18,10 @@ const HOME = {
 };
 export const isKnownRole = (role) => Object.prototype.hasOwnProperty.call(HOME, role);
 export const homePath = (role) => HOME[role] ?? "/login";
+
+// Hai cổng chạy riêng (issue #12): mỗi cổng chỉ nhận các vai trò của nó.
+export const PORTAL_ROLES = {
+  owner: [ROLES.OWNER],
+  staff: [ROLES.REGISTRAR, ROLES.VIOLATION_OFFICER, ROLES.INSURANCE_STAFF, ROLES.ADMIN],
+};
+export const PORTAL_TITLES = { owner: "Cổng chủ xe", staff: "Cổng quản lý" };

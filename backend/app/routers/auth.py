@@ -47,6 +47,10 @@ def login(b: Login, request: Request):
         raise HTTPException(400, "Sai tên đăng nhập hoặc mật khẩu")
     if not u["is_active"]:
         raise HTTPException(403, "Tài khoản đã bị khóa")
+    # Mỗi web chỉ nhận vai trò của nó: web chủ xe chỉ nhận chủ xe, web quản lý chỉ nhận 4 vai trò quản lý.
+    # Dùng 403 (không phải 401) để interceptor của frontend không coi là phiên hết hạn.
+    if b.portal and (u["role"] == OWNER) != (b.portal == "owner"):
+        raise HTTPException(403, "Tài khoản này không thuộc cổng đăng nhập hiện tại")
     _fails.pop(key, None)
     return {"access_token": create_token(u["user_id"]), "token_type": "bearer",
             "user": {"user_id": u["user_id"], "username": u["username"],
