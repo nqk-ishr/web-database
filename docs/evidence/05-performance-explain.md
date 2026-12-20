@@ -146,11 +146,13 @@ database/scripts/run_explain.sh after       # ghi database/report/after/
 
 **Thời gian phản hồi API (tab Network):**
 
-| API                     | Thời gian | Dung lượng             |
-| ----------------------- | --------- | ---------------------- |
-| `/reports/violations`   | 2,04 s    | 4,3 kB                 |
-| `/reports/unpaid-fines` | 2,07 s    | 6.491 kB (49.025 dòng) |
-| `/reports/insurance`    | 2,04 s    | 310 kB                 |
+| API                     | 18/12 (trước khi sửa frontend) | 19/12 (sau khi sửa frontend) | Dung lượng                     |
+| ----------------------- | ------------------------------ | ---------------------------- | ------------------------------ |
+| `/reports/violations`   | 2,04 s                         | 1,83 s                       | 4,3 kB                         |
+| `/reports/unpaid-fines` | 2,07 s                         | 1,89 s                       | 6.491 kB (49.025 dòng)         |
+| `/reports/insurance`    | 2,04 s                         | 1,86 s                       | 310 kB (18/12), 320 kB (19/12) |
+
+Thời gian API chênh nhau ít giữa hai ngày là dao động giữa các lần đo, vì bản sửa chỉ nằm ở frontend và không thay đổi API.
 
 **Vấn đề:** `ReportTable` vẽ toàn bộ dòng dữ liệu. Trang `/admin/reports` tạo ra 51.502 thẻ `<tr>` (đo bằng `document.querySelectorAll('table.report tr').length`).
 
@@ -162,6 +164,7 @@ database/scripts/run_explain.sh after       # ghi database/report/after/
 
 **Hạn chế còn lại:** API `/reports/unpaid-fines` vẫn trả toàn bộ 49.025 dòng (6,5 MB, khoảng 2 giây). Đề xuất cải tiến: phân trang phía backend (`page`/`size`, giống các API danh sách khác) và trả thêm tổng số dòng.
 
-![Số dòng sau khi sửa](img/05-report-after-console-302.png)
-![Thời gian API](img/05-report-network.png)
-![Số dòng trước khi sửa](img/05-report-before-console-51502.png)
+![Số dòng trước khi sửa (18/12)](img/05-report-before-console-51502.png)
+![Thời gian API trước khi sửa (18/12)](img/05-report-network-before.png)
+![Số dòng sau khi sửa (19/12)](img/05-report-after-console-302.png)
+![Thời gian API sau khi sửa (19/12)](img/05-report-network.png)
