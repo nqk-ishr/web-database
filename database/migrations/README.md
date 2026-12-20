@@ -5,7 +5,7 @@
 ```bash
 cd database
 pip install -r requirements-migrations.txt
-export DATABASE_URL=postgresql://vehicle_app:change_me@localhost:5432/vehicle_db
+export DATABASE_URL=postgresql://vehicle_app:change_me@localhost:5433/vehicle_db
 
 alembic upgrade head        # áp dụng tất cả
 alembic current             # xem phiên bản hiện tại
