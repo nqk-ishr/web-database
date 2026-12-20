@@ -53,6 +53,12 @@ jobs:
       - run: npm ci
       - run: npm run build          # build cả hai cổng: dist/owner và dist/staff
       - name: Bản build chủ xe không chứa trang quản lý (và ngược lại)
+        # Không dùng `! grep`: trong `bash -e` lệnh có dấu ! không làm bước thất bại, chỉ lệnh cuối mới tính.
         run: |
-          ! grep -rlF -e '/admin/audit-log' -e '/reports/unpaid-fines' dist/owner
-          ! grep -rlF -e 'Đăng ký tài khoản chủ xe' dist/staff
+          test -d dist/owner && test -d dist/staff
+          if grep -rlF -e '/admin/audit-log' -e '/reports/unpaid-fines' dist/owner; then
+            echo "LỖI: bản build chủ xe chứa trang quản lý"; exit 1
+          fi
+          if grep -rlF -e 'Đăng ký tài khoản chủ xe' dist/staff; then
+            echo "LỖI: bản build quản lý chứa trang đăng ký"; exit 1
+          fi
