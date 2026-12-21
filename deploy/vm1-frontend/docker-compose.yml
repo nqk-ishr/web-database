@@ -28,7 +28,3 @@ services:
       - "3001:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-
-# Hai service dùng chung một frontend/Dockerfile, chỉ khác APP.
-# Cả hai mount cùng nginx.conf. Trong container nginx vẫn nghe cổng 80, còn cổng ngoài (3001:80) do compose map.
-# VITE_API_URL: /api nên trình duyệt gọi /api trên chính cổng đang mở. File nginx.conf hiện có đã proxy /api/ sang VM2, nên không cần sửa nginx.conf.
