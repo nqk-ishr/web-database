@@ -2,11 +2,11 @@
 
 Ba máy ảo VMware (Ubuntu Server 26.04), cùng mạng NAT VMnet8, IP tĩnh. Mỗi VM chạy một dịch vụ bằng Docker Compose.
 
-| VM   | Địa chỉ        | Dịch vụ                                | Cổng | Ai được truy cập |
-| ---- | -------------- | -------------------------------------- | ---- | ---------------- |
-| VM 1 | 192.168.64.130 | Frontend (React) + nginx reverse proxy | 80   | Mọi người dùng   |
-| VM 2 | 192.168.64.132 | Backend (FastAPI)                      | 8000 | Chỉ VM 1         |
-| VM 3 | 192.168.64.134 | PostgreSQL 16                          | 5432 | Chỉ VM 2         |
+| VM   | Địa chỉ        | Dịch vụ                                              | Cổng                        | Ai được truy cập |
+| ---- | -------------- | ---------------------------------------------------- | --------------------------- | ---------------- |
+| VM 1 | 192.168.64.130 | 2 web (React) + nginx reverse proxy: chủ xe, quản lý | 80 (chủ xe), 3001 (quản lý) | Mọi người dùng   |
+| VM 2 | 192.168.64.132 | Backend (FastAPI)                                    | 8000                        | Chỉ VM 1         |
+| VM 3 | 192.168.64.134 | PostgreSQL 16                                        | 5432                        | Chỉ VM 2         |
 
 Luồng: trình duyệt → VM1 (`/` là giao diện, `/api/` được nginx chuyển sang VM2) → VM2 → VM3. Frontend không kết nối trực tiếp PostgreSQL.
 
@@ -35,7 +35,7 @@ Lưu ý: mật khẩu PostgreSQL chỉ được đặt lúc tạo volume lần �
 
 ## VM 2: backend (`deploy/vm2-backend`)
 
-1. Tạo `.env`: `DATABASE_URL` (trỏ tới VM3), `JWT_SECRET` (chuỗi ngẫu nhiên, `openssl rand -hex 32`), `CORS_ORIGINS=http://192.168.64.130`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES`.
+1. Tạo `.env`: `DATABASE_URL` (trỏ tới VM3), `JWT_SECRET` (chuỗi ngẫu nhiên, `openssl rand -hex 32`), `CORS_ORIGINS=http://192.168.64.130,http://192.168.64.130:3001`, `UPLOAD_DIR`, `MAX_UPLOAD_BYTES`.
 2. `docker compose up -d --build`
 3. Đặt mật khẩu cho tài khoản demo: `docker compose exec backend python scripts/set_demo_passwords.py` (mật khẩu chung `Demo@123`, chỉ dùng cho demo).
 4. Kiểm tra: `curl http://localhost:8000/api/health` trả `{"status":"ok"}`.
@@ -45,8 +45,14 @@ Tệp đính kèm được lưu trong volume `uploads` trên VM 2 (không phải
 
 ## VM 1: frontend (`deploy/vm1-frontend`)
 
-1. `docker compose up -d --build`. Build React với `VITE_API_URL=/api`; `nginx.conf` trong thư mục này chuyển `/api/` sang `http://192.168.64.132:8000`.
-2. Kiểm tra: mở `http://192.168.64.130`, đăng nhập tài khoản demo.
+VM 1 chạy hai web từ cùng một mã nguồn: web chủ xe tại `http://192.168.64.130` (cổng 80) và web quản lý tại `http://192.168.64.130:3001`.
+
+1. `docker compose up -d --build --remove-orphans`. Build React với `VITE_API_URL=/api`; `nginx.conf` trong thư mục này chuyển `/api/` sang `http://192.168.64.132:8000`. Cờ `--remove-orphans` xóa container `frontend` của bản cũ (service này đã đổi tên thành `frontend-owner`); nếu không, container cũ vẫn giữ cổng 80 và Docker báo "port is already allocated".
+2. Nếu VM 1 bật tường lửa, mở cổng 3001: `sudo ufw allow 3001/tcp` (luật `ufw` không chặn được cổng container Docker, nên thường không cần; chỉ cần khi `ufw` đang bật và có chặn).
+3. Kiểm tra cả hai web:
+   - `docker compose ps`: `frontend-owner` và `frontend-staff` đều `Up`.
+   - `curl -I http://localhost` và `curl -I http://localhost:3001` đều trả `200`.
+   - Mở `http://192.168.64.130`, đăng nhập `bao.truong`. Mở `http://192.168.64.130:3001`, đăng nhập `canbo_dk01`.
 
 ## Kiểm tra sau khi khởi động lại
 

@@ -46,3 +46,6 @@
   PingReplyDetails (RTT) : 1 ms
   TcpTestSucceeded : False
   -> Sau khi test, mở lại trình duyệt vẫn đăng nhập hai tài khoản "bao.truong" và "canbo_dk01" vẫn bình thường
+
+![Chủ xe đăng nhập được ở http://192.168.64.130](img/15-owner-vm1-port80.png)
+![Cán bộ đăng nhập được ở http://192.168.64.130:3001](img/15-staff-vm1-port3001.png)
