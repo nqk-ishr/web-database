@@ -1,12 +1,34 @@
-# VM1 (192.168.64.130): frontend + nginx làm reverse proxy sang backend
+# VM1 (192.168.64.130): hai web frontend + nginx reverse proxy sang backend
+# Web chủ xe: cổng 80. Web quản lý: cổng 3001.
 services:
-  frontend:
+  frontend-owner:
     build:
       context: ../../frontend
       args:
+        APP: owner
         VITE_API_URL: /api
+        VITE_OWNER_URL: http://192.168.64.130
+        VITE_STAFF_URL: http://192.168.64.130:3001
     restart: unless-stopped
     ports:
       - "80:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  frontend-staff:
+    build:
+      context: ../../frontend
+      args:
+        APP: staff
+        VITE_API_URL: /api
+        VITE_OWNER_URL: http://192.168.64.130
+        VITE_STAFF_URL: http://192.168.64.130:3001
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+# Hai service dùng chung một frontend/Dockerfile, chỉ khác APP.
+# Cả hai mount cùng nginx.conf. Trong container nginx vẫn nghe cổng 80, còn cổng ngoài (3001:80) do compose map.
+# VITE_API_URL: /api nên trình duyệt gọi /api trên chính cổng đang mở. File nginx.conf hiện có đã proxy /api/ sang VM2, nên không cần sửa nginx.conf.
