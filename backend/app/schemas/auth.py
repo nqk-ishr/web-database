@@ -1,5 +1,5 @@
 """Schema xác thực."""
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 class Login(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     password: str = Field(min_length=1, max_length=128)
+    # Cổng đang đăng nhập: "owner" (web chủ xe) hoặc "staff" (web quản lý). Bỏ trống = không kiểm tra cổng.
+    portal: Optional[Literal["owner", "staff"]] = None
 
 
 class Register(BaseModel):

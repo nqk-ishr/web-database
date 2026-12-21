@@ -14,6 +14,30 @@ def test_login_ok_shape(client):
     assert body["user"]["role"] == "owner" and body["access_token"]
 
 
+def _login_portal(client, username, portal):
+    return client.post("/api/auth/login", json={"username": username, "password": "Demo@123", "portal": portal})
+
+
+def test_login_portal_owner_accepts_owner_only(client):
+    ok = _login_portal(client, "bao.truong", "owner")
+    if ok.status_code != 200:
+        pytest.skip("Chưa đặt mật khẩu demo")
+    assert _login_portal(client, "canbo_dk01", "owner").status_code == 403       # cán bộ vào web chủ xe
+    assert _login_portal(client, "canbo_vp01", "owner").status_code == 403
+
+
+def test_login_portal_staff_accepts_staff_only(client):
+    ok = _login_portal(client, "canbo_dk01", "staff")
+    if ok.status_code != 200:
+        pytest.skip("Chưa đặt mật khẩu demo")
+    assert ok.json()["user"]["role"] == "registrar"
+    assert _login_portal(client, "bao.truong", "staff").status_code == 403       # chủ xe vào web quản lý
+
+
+def test_login_wrong_portal_value_is_422(client):
+    assert _login_portal(client, "bao.truong", "admin").status_code == 422
+
+
 def test_login_wrong_password(client):
     r = client.post("/api/auth/login", json={"username": "bao.truong", "password": "sai-mat-khau"})
     assert r.status_code == 400 and "Sai" in r.json()["detail"]

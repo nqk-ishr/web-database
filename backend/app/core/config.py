@@ -5,7 +5,7 @@ DATABASE_URL = os.environ["DATABASE_URL"]
 JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_EXPIRE_MINUTES = int(os.environ.get("JWT_EXPIRE_MINUTES", "60"))
 # Danh sách origin được phép gọi API từ trình duyệt, phân tách bằng dấu phẩy
-CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000,http://localhost:3001,http://localhost:5173,http://localhost:5174").split(",") if o.strip()]
 
 # Tệp đính kèm (giấy tờ hồ sơ, chứng từ bồi thường)
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/var/app/uploads")

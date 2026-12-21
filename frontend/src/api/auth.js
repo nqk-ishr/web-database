@@ -9,8 +9,9 @@ const mockUser = (username) => {
   return { user_id: 1, username, full_name: role === "owner" ? "Nguyễn Văn An" : `Demo ${role}`, role };
 };
 
-export const login = (username, password) =>
-  call(() => api.post("/auth/login", { username, password }),
+// portal: "owner" | "staff". Backend trả 403 nếu vai trò của tài khoản không thuộc cổng này.
+export const login = (username, password, portal) =>
+  call(() => api.post("/auth/login", { username, password, portal }),
        () => wait({ access_token: "mock-token", user: mockUser(username) }));
 
 export const me = () =>

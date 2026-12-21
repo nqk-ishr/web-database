@@ -2,6 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 .top{display:flex;align-items:center;gap:24px;padding:14px 32px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top.staff{border-bottom:3px solid var(--brand);background:#F6F9FC}
 .logo{font-weight:700;font-size:18px;color:var(--brand)}
 .nav{display:flex;gap:20px;font-size:14px;flex:1;flex-wrap:wrap}
 .nav a{color:#44525F;text-decoration:none}.nav a.on{color:var(--brand);font-weight:600}
