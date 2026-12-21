@@ -47,7 +47,7 @@ Tệp đính kèm được lưu trong volume `uploads` trên VM 2 (không phải
 
 VM 1 chạy hai web từ cùng một mã nguồn: web chủ xe tại `http://192.168.64.130` (cổng 80) và web quản lý tại `http://192.168.64.130:3001`.
 
-1. `docker compose up -d --build`. Build React với `VITE_API_URL=/api`; `nginx.conf` trong thư mục này chuyển `/api/` sang `http://192.168.64.132:8000`.
+1. `docker compose up -d --build --remove-orphans`. Build React với `VITE_API_URL=/api`; `nginx.conf` trong thư mục này chuyển `/api/` sang `http://192.168.64.132:8000`. Cờ `--remove-orphans` xóa container `frontend` của bản cũ (service này đã đổi tên thành `frontend-owner`); nếu không, container cũ vẫn giữ cổng 80 và Docker báo "port is already allocated".
 2. Nếu VM 1 bật tường lửa, mở cổng 3001: `sudo ufw allow 3001/tcp` (luật `ufw` không chặn được cổng container Docker, nên thường không cần; chỉ cần khi `ufw` đang bật và có chặn).
 3. Kiểm tra cả hai web:
    - `docker compose ps`: `frontend-owner` và `frontend-staff` đều `Up`.
