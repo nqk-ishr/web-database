@@ -1,4 +1,7 @@
 """Nhật ký thao tác (audit log) và báo cáo thống kê."""
+import os
+
+import psycopg
 import pytest
 
 pytestmark = pytest.mark.integration
@@ -113,3 +116,58 @@ def test_insurance_report_is_scoped_by_insurer(client, login):
     total = lambda rep: sum(float(x["premium"]) for x in rep["premium_by_month"])
     assert total(ra) + total(rb) <= total(rall) + 0.01
     assert {x["certificate_code"] for x in ra["expiring_30_days"]}.isdisjoint({x["certificate_code"] for x in rb["expiring_30_days"]})
+
+
+# ---------- báo cáo tình trạng xe (view v_vehicle_overview) ----------
+def _overview(client, headers):
+    r = client.get("/api/reports/vehicle-overview", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _db(sql):
+    """Đếm thẳng trên các bảng gốc để đối chiếu với kết quả đọc từ view."""
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        return conn.execute(sql).fetchall()
+
+
+def test_vehicle_overview_roles(client, owner, registrar, officer, admin, login):
+    assert client.get("/api/reports/vehicle-overview", headers=registrar).status_code == 200
+    assert client.get("/api/reports/vehicle-overview", headers=admin).status_code == 200
+    for h in (owner, officer, login("bh_demoa01")):
+        assert client.get("/api/reports/vehicle-overview", headers=h).status_code == 403
+
+
+def test_vehicle_overview_shape_and_totals(client, registrar):
+    r = _overview(client, registrar)
+    assert set(r) == {"by_status", "totals"}
+    keys = {"vehicles", "vehicles_with_debt", "unpaid_amount", "overdue_violations"}
+    assert set(r["totals"]) == keys
+    assert {"vehicle_status", "insurance_status"} | keys == set(r["by_status"][0])
+    assert {x["insurance_status"] for x in r["by_status"]} <= {"none", "expired", "expiring_30d", "valid"}
+    for k in keys:                                                              # tổng = cộng các nhóm
+        assert float(r["totals"][k]) == pytest.approx(sum(float(x[k]) for x in r["by_status"]))
+
+
+def test_vehicle_overview_matches_base_tables(client, registrar):
+    r = _overview(client, registrar)
+    by_status = {}
+    for x in r["by_status"]:
+        by_status[x["vehicle_status"]] = by_status.get(x["vehicle_status"], 0) + x["vehicles"]
+    assert by_status == dict(_db("SELECT status::text, count(*) FROM vehicles GROUP BY status"))
+    (debtors, unpaid), = _db("""SELECT count(DISTINCT vehicle_id), COALESCE(SUM(fine_amount), 0) FROM violations
+                                WHERE vehicle_id IS NOT NULL AND status IN ('verified', 'notified')""")
+    assert r["totals"]["vehicles_with_debt"] == debtors
+    assert float(r["totals"]["unpaid_amount"]) == float(unpaid)
+
+
+def test_vehicle_overview_counts_new_debt(client, registrar, officer, owner, make_vehicle, make_violation):
+    before = _overview(client, registrar)["totals"]
+    v = make_vehicle(owner)                                                 # xe mới, chưa nợ phạt
+    vid = make_violation(v, owner, stage="notified")
+    fine = float(client.get(f"/api/violations/{vid}", headers=officer).json()["fine_amount"])
+    after = _overview(client, registrar)["totals"]
+    assert after["vehicles"] == before["vehicles"] + 1
+    assert after["vehicles_with_debt"] == before["vehicles_with_debt"] + 1
+    assert float(after["unpaid_amount"]) == pytest.approx(float(before["unpaid_amount"]) + fine)
+    assert after["overdue_violations"] == before["overdue_violations"]      # hạn nộp còn 30 ngày

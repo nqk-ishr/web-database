@@ -76,3 +76,20 @@ def insurance_report(u):
                   FROM vehicle_types vt) x
                 WHERE premium > 0 OR payout > 0 ORDER BY premium DESC""", p),
         }
+
+
+def vehicle_overview_report():
+    """Báo cáo 4: số xe theo trạng thái xe và tình trạng bảo hiểm, kèm nợ phạt chưa nộp.
+    Đọc từ view v_vehicle_overview (mỗi xe một dòng), không tính lại từ các bảng gốc."""
+    with tx() as cur:
+        rows = q(cur, """
+            SELECT vehicle_status, insurance_status,
+                   count(*) AS vehicles,
+                   count(*) FILTER (WHERE unpaid_count > 0) AS vehicles_with_debt,
+                   COALESCE(SUM(unpaid_amount), 0) AS unpaid_amount,
+                   COALESCE(SUM(overdue_count), 0)::bigint AS overdue_violations
+            FROM v_vehicle_overview
+            GROUP BY vehicle_status, insurance_status
+            ORDER BY vehicle_status, insurance_status""")
+    keys = ("vehicles", "vehicles_with_debt", "unpaid_amount", "overdue_violations")
+    return {"by_status": rows, "totals": {k: sum(r[k] for r in rows) for k in keys}}

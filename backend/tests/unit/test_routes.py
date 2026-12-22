@@ -10,6 +10,7 @@ client = TestClient(app)
 @pytest.mark.parametrize("method,path", [
     ("get", "/api/auth/me"), ("get", "/api/vehicles/mine"), ("get", "/api/violations/mine"),
     ("get", "/api/me/vehicles"), ("post", "/api/violations/1/pay"), ("get", "/api/reports/unpaid-fines"),
+    ("get", "/api/reports/vehicle-overview"),
     ("get", "/api/requests"), ("get", "/api/catalog/cameras"),
     ("get", "/api/requests/1"), ("get", "/api/violations/1"), ("get", "/api/claims/1"),
     ("get", "/api/policies/1"), ("get", "/api/vehicles"), ("get", "/api/vehicles/1/history"),

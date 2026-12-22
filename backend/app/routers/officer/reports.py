@@ -4,7 +4,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends
 
-from app.core.config import ADMIN, INSURANCE, VIOLATION
+from app.core.config import ADMIN, INSURANCE, REGISTRAR, VIOLATION
 from app.core.security import need
 from app.services import report as svc
 
@@ -25,3 +25,8 @@ def report_unpaid(u=Depends(need(VIOLATION, ADMIN))):
 @router.get("/reports/insurance")
 def report_insurance(u=Depends(need(INSURANCE, ADMIN))):
     return svc.insurance_report(u)
+
+
+@router.get("/reports/vehicle-overview")
+def report_vehicle_overview(u=Depends(need(REGISTRAR, ADMIN))):
+    return svc.vehicle_overview_report()
