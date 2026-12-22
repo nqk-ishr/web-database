@@ -8,8 +8,9 @@ PowerShell (trong thu muc database):
   psql -d postgres -c "CREATE DATABASE vehicle_db"
   psql -f schema.sql ; psql -f seed.sql                 # du lieu demo gon cua nhom
   psql -f generator/generate_large.sql                  # du lieu lon (~25 giay): 75.000 xe, 300.000 vi pham...
-  psql -f views/v_vehicle_overview.sql ; psql -f indexes/perf_indexes.sql
-Migration/EXPLAIN/backup dung file .sh (chay bang Git Bash hoac WSL): scripts/migrate.sh up|down|status, scripts/run_explain.sh before|after, scripts/backup_restore.sh backup|restore|verify.
+  $env:DATABASE_URL="postgresql://postgres:<mat_khau>@localhost:5432/vehicle_db"   # Alembic doc bien nay
+  alembic upgrade head                                  # tao view (0004) + 2 chi muc (0005). Muon do EXPLAIN 'truoc': alembic upgrade 0004, do, roi alembic upgrade head
+Migration chi dung Alembic (xem migrations/README.md). EXPLAIN/backup dung file .sh (chay bang Git Bash hoac WSL): scripts/run_explain.sh before|after, scripts/backup_restore.sh backup|restore|verify.
 Luu y: generate_large.sql TRUNCATE toan bo bang -> chi chay tren DB thu.
 
 Ket qua do (ms): q05 30.7 -> 0.17 ; q09 167 -> 79 ; q11 TIMEOUT>60s -> 563 ; cac truy van khac gan nhu khong doi.

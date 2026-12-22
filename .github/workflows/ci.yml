@@ -32,7 +32,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U vehicle_app -d vehicle_db -f database/schema.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U vehicle_app -d vehicle_db -f database/seed.sql
           python backend/scripts/set_demo_passwords.py
-      - name: Áp dụng migration (audit_log, attachments)
+      - name: Áp dụng migration (audit_log, attachments, view, chỉ mục)
         run: |
           pip install -r database/requirements-migrations.txt
           cd database && alembic upgrade head
