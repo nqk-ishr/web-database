@@ -3,7 +3,7 @@
 #   docker compose up -d --build
 #   docker compose exec backend python scripts/set_demo_passwords.py   # mật khẩu demo: Demo@123
 # Lần đầu db tự nạp schema.sql + seed.sql (chỉ khi volume pgdata còn trống;
-# muốn nạp lại: docker compose down -v). Dịch vụ "migrate" chạy Alembic (audit_log, attachments)
+# muốn nạp lại: docker compose down -v). Dịch vụ "migrate" chạy Alembic (audit_log, attachments, view v_vehicle_overview, 2 chỉ mục)
 # rồi thoát; backend chỉ khởi động sau khi migrate thành công.
 services:
   db:

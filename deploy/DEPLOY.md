@@ -21,7 +21,7 @@ Mỗi VM có một thư mục cấu hình riêng trong `deploy/`. File `.env` ch
 ## VM 3: cơ sở dữ liệu (`deploy/vm3-db-storage`)
 
 1. Tạo `.env` gồm `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (`vehicle_db`).
-2. `docker compose up -d --build`. Lần đầu volume trống nên PostgreSQL tự nạp `schema.sql` và `seed.sql`; dịch vụ `migrate` chạy Alembic (audit_log, attachments) rồi thoát.
+2. `docker compose up -d --build`. Lần đầu volume trống nên PostgreSQL tự nạp `schema.sql` và `seed.sql`; dịch vụ `migrate` chạy Alembic (audit_log, attachments, view `v_vehicle_overview`, 2 chỉ mục) rồi thoát.
 3. Kiểm tra: `docker compose ps -a` (`db` healthy, `migrate` Exited 0), `SELECT count(*) FROM users;` trả 17.
 4. Chặn truy cập, chỉ cho VM 2 vào cổng 5432 (luật `ufw` không chặn được cổng container Docker, nên đặt vào chuỗi `DOCKER-USER`):
 
