@@ -17,6 +17,7 @@ export const useRequestQueue = (initial) => usePagedQuery(["staff", "requests"],
 export const useVehicleSearch = (initial) => usePagedQuery(["staff", "vehicles"], s.searchVehicles, initial);
 export const useViolationQueue = (initial) => usePagedQuery(["staff", "violations"], s.getViolationQueue, initial);
 export const useClaimQueue = (initial) => usePagedQuery(["staff", "claims"], s.getClaimQueue, initial);
+export const usePolicyList = (initial) => usePagedQuery(["staff", "policies"], s.getPolicyQueue, initial);
 export const useUsers = (initial) => usePagedQuery(["staff", "users"], s.getUsers, initial);
 export const useAuditLog = (initial) => usePagedQuery(["staff", "audit"], s.getAuditLog, initial);
 
