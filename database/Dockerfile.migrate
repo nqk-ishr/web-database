@@ -10,5 +10,8 @@ RUN pip install --no-cache-dir -r requirements-migrations.txt
 # Chép cấu hình, schema gốc và các file migration
 COPY alembic.ini schema.sql ./
 COPY migrations ./migrations
+# Chép các file SQL mà migration 0004 (view) và 0005 (chỉ mục) nạp vào
+COPY views ./views
+COPY indexes ./indexes
 # Đưa CSDL lên phiên bản mới nhất
 CMD ["alembic", "upgrade", "head"]

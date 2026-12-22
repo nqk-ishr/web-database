@@ -19,7 +19,7 @@ case ${1:-} in
     q() { psql -X -Atq -d "$1" -c "$2"; }
     ok=1
     for t in roles insurers users vehicle_types violation_types cameras vehicles ownership_history registration_requests \
-             violations payments insurance_products insurance_policies policy_payments insurance_claims vehicle_status_history schema_migrations; do
+             violations payments insurance_products insurance_policies policy_payments insurance_claims vehicle_status_history alembic_version; do
       a=$(q "$DB" "select count(*) from $t"); b=$(q "$NEW" "select count(*) from $t")
       [ "$a" = "$b" ] && s=OK || { s=KHAC; ok=0; }; printf "%-24s %9s %9s  %s\n" $t "$a" "$b" $s
     done

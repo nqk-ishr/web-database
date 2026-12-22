@@ -5,7 +5,7 @@
 - Hệ quản trị: PostgreSQL 17, chạy trên máy cục bộ của người đo (theo `database/README_KHOA.md`). Các VM triển khai dùng PostgreSQL 16 nhưng không dùng cho phép đo này. <!-- Khoa: kiểm tra lại phiên bản và máy đo rồi sửa nếu khác -->
 - Bộ dữ liệu lớn, nạp bằng `database/generator/generate_large.sql`: 75.000 xe, 300.000 vi phạm. Trong đó 78.134 vi phạm chưa nộp (trạng thái `verified`, `notified`, khoảng 26% bảng `violations`) và 33.900 hợp đồng bảo hiểm còn hiệu lực.
 - Công cụ đo: `database/scripts/run_explain.sh <before|after>`. Mỗi truy vấn chạy một lần để làm nóng bộ nhớ đệm, sau đó chạy lần thứ hai bằng `EXPLAIN (ANALYZE, BUFFERS)` và ghi lại. Đặt `statement_timeout = 60s`, `max_parallel_workers_per_gather = 0` và `jit = off` để kết quả trước và sau so sánh được với nhau.
-- Mốc "trước" là schema gốc, chưa có chỉ mục hiệu năng. Mốc "sau" là sau khi chạy `database/indexes/perf_indexes.sql`, cũng là migration `V004`.
+- Mốc "trước" là schema gốc cùng view `v_vehicle_overview`, chưa có chỉ mục hiệu năng (`alembic upgrade 0004`). Mốc "sau" là sau khi tạo hai chỉ mục trong `database/indexes/perf_indexes.sql`, tức migration `0005` (`alembic upgrade head`).
 - Kết quả thô: `database/report/before/`, `database/report/after/` và hai file `summary.tsv`.
 
 ## 2. Chỉ mục đã thêm
@@ -130,13 +130,14 @@ Truy vấn giờ chạy xong dưới 1 giây (563 ms ở lần đo của `summar
 
 ```bash
 # trên DB thử (generate_large.sql sẽ TRUNCATE toàn bộ bảng)
+# lệnh alembic chạy trong thư mục database/ và cần đặt DATABASE_URL trước
 psql -f database/schema.sql
 psql -f database/seed.sql
+alembic upgrade 0004                        # mốc trước: có view v_vehicle_overview, chưa có chỉ mục
 psql -f database/generator/generate_large.sql
-psql -f database/views/v_vehicle_overview.sql
 
 database/scripts/run_explain.sh before      # ghi database/report/before/
-psql -f database/indexes/perf_indexes.sql   # hoặc: database/scripts/migrate.sh up V004
+alembic upgrade head                        # mốc sau: tạo 2 chỉ mục (migration 0005)
 database/scripts/run_explain.sh after       # ghi database/report/after/
 ```
 
