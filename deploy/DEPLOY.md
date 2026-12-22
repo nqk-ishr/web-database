@@ -64,6 +64,46 @@ Các container đặt `restart: unless-stopped` nên tự chạy lại. Đã kh�
 
 Minh chứng: `docs/evidence/07-bonus.md`.
 
+## 1. Kiến trúc & IP
+
+- **VM1 (Frontend):** Nginx + Frontend
+- **VM2 (Backend - `192.168.64.132`):** FastAPI Backend (cổng `8000`)
+- **VM3 (Database & Storage - `192.168.64.134`):** PostgreSQL (cổng `5432`) + NFS Server (`/srv/uploads`)
+
+## 2. Biến môi trường
+
+Tạo file `.env` từ file mẫu trước khi chạy container (không commit file `.env` thật lên Git):
+
+- **VM2:** `cp deploy/vm2-backend/.env.example deploy/vm2-backend/.env` rồi thay các placeholder (`<POSTGRES_USER>`, `<POSTGRES_PASSWORD>`, `<POSTGRES_DB>`, `<CHANGE_ME_STRONG_SECRET>`, `<VM1_IP>`).
+- **VM3:** `cp deploy/vm3-db-storage/.env.example deploy/vm3-db-storage/.env` rồi điền giá trị thật khớp với VM2.
+
+## 3. Lưu trữ file tải lên bền vững (NFS: VM3 -> VM2)
+
+- **VM3** chia sẻ thư mục `/srv/uploads` qua NFS (cổng `2049`).
+- **VM2** mount `/srv/uploads` từ VM3 vào `/mnt/vm3-uploads`.
+- `deploy/vm2-backend/docker-compose.yml` bind mount `/mnt/vm3-uploads:/var/app/uploads` để file tải lên được lưu trực tiếp trên VM3 và tồn tại sau khi khởi động lại cả 3 VM.
+
+### Kiểm tra lưu trữ sau khi reboot
+
+- Trên VM2: `df -h | grep vm3-uploads` (phải thấy `192.168.64.134:/srv/uploads` gắn vào `/mnt/vm3-uploads`).
+- Trên VM3: `ls -la /srv/uploads` (vẫn thấy file đã upload từ VM2).
+
+## 4. Database migration (VM3)
+
+- Đã chạy Alembic migration lên phiên bản `0005`.
+
+## 5. Bảo mật cổng CSDL bằng `ufw` (trên VM3)
+
+Chỉ cho phép VM2 (`192.168.64.132`) truy cập cổng `5432` và `2049`:
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow from 192.168.64.132 to any port 2049 proto tcp
+sudo ufw allow from 192.168.64.132 to any port 5432 proto tcp
+sudo ufw deny 5432/tcp
+sudo ufw enable
+
 ## Tài khoản demo
 
 Mật khẩu chung `Demo@123`: chủ xe `bao.truong`, cán bộ đăng ký `canbo_dk01`, cán bộ xử lý vi phạm `canbo_vp01`, nhân viên bảo hiểm `bh_demoa01`, quản trị `admin01`.
+```

@@ -49,3 +49,10 @@
 
 ![Chủ xe đăng nhập được ở http://192.168.64.130](img/15-owner-vm1-port80.png)
 ![Cán bộ đăng nhập được ở http://192.168.64.130:3001](img/15-staff-vm1-port3001.png)
+
+![kết quả df -h | grep vm3-uploads trên VM2 sau khi reboot](issue-19/01-nfs-mount-after-reboot.png)
+![kết quả ls -la /srv/uploads trên VM3 thấy file test_upload.txt còn nguyên sau khi reboot](issue-19/02-uploads-persist-vm3.png)
+![kết quả docker compose ps trên VM2 cho thấy container backend ở trạng thái Up ... (healthy)](issue-19/03-backend-healthy.png)
+![kết quả sudo ufw status numbered trên VM3](issue-19/04-ufw-status-vm3.png)
+![kết quả lệnh đo cổng 5432 từ VM1 trả về BLOCKED](issue-19/05-port-5432-vm1-blocked.png)
+![kết quả lệnh đo cổng 5432 từ VM2 trả về OPEN](issue-19/06-port-5432-vm2-open.png)
