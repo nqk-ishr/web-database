@@ -10,12 +10,14 @@ hiểu là một mã và trả 422.
 from fastapi import APIRouter
 
 from app.routers import admin, attachments, auth, catalog, details
-from app.routers.officer import (claims, reports, requests as officer_requests,
+from app.routers.officer import (claims, policies as officer_policies, reports,
+                                 requests as officer_requests,
                                  vehicles as officer_vehicles, violations as officer_violations)
 from app.routers.owner import (insurance, me, requests as owner_requests, vehicles as owner_vehicles,
                                violations as owner_violations)
 
 router = APIRouter()
 for module in (auth, admin, catalog, me, owner_vehicles, officer_vehicles, owner_violations, owner_requests,
-               insurance, officer_requests, officer_violations, claims, reports, details, attachments):
+               insurance, officer_requests, officer_violations, claims, officer_policies, reports, details,
+               attachments):
     router.include_router(module.router)

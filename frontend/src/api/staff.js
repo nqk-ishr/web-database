@@ -42,6 +42,7 @@ export const cancelViolation = (id, reason) => post(`/violations/${id}/cancel`, 
 // ---------- nhân viên bảo hiểm ----------
 export const getClaimQueue = (p) => get("/claims", p);
 export const getClaimDetail = (id) => get(`/claims/${id}`);
+export const getPolicyQueue = (p) => get("/policies", p);
 export const getPolicyDetail = (id) => get(`/policies/${id}`);
 export const approveClaim = (id, body) => post(`/claims/${id}/approve`, body);          // { approved_amount, note? }
 export const rejectClaim = (id, note) => post(`/claims/${id}/reject`, { note });

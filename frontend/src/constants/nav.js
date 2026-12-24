@@ -19,6 +19,7 @@ export const NAV = {
   ],
   [R.INSURANCE_STAFF]: [
     { to: "/insurer/claims", label: "Yêu cầu bồi thường" },
+    { to: "/insurer/policies", label: "Hợp đồng" },
     { to: "/insurer/reports", label: "Báo cáo" },
   ],
   [R.ADMIN]: [

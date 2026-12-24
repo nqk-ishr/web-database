@@ -13,7 +13,7 @@ client = TestClient(app)
     ("get", "/api/reports/vehicle-overview"),
     ("get", "/api/requests"), ("get", "/api/catalog/cameras"),
     ("get", "/api/requests/1"), ("get", "/api/violations/1"), ("get", "/api/claims/1"),
-    ("get", "/api/policies/1"), ("get", "/api/vehicles"), ("get", "/api/vehicles/1/history"),
+    ("get", "/api/policies"), ("get", "/api/policies/1"), ("get", "/api/vehicles"), ("get", "/api/vehicles/1/history"),
     ("get", "/api/claims"), ("get", "/api/violations"),
     ("get", "/api/admin/users"),
     ("post", "/api/admin/users/1/deactivate"), ("post", "/api/admin/users/1/reset-password"),
@@ -40,7 +40,7 @@ def test_openapi_exposed():
     assert client.get("/api/openapi.json").status_code == 200
 
 
-@pytest.mark.parametrize("path", ["/api/requests", "/api/violations", "/api/claims", "/api/vehicles"])
+@pytest.mark.parametrize("path", ["/api/requests", "/api/violations", "/api/claims", "/api/vehicles", "/api/policies"])
 def test_list_endpoints_document_pagination_and_search(path):
     params = {p["name"] for p in client.get("/api/openapi.json").json()["paths"][path]["get"]["parameters"]}
     assert {"page", "size"} <= params

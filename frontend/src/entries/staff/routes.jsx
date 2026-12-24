@@ -14,6 +14,7 @@ import ViolationReviewPage from "../../pages/enforcement/ViolationReviewPage";
 import ViolationReportPage from "../../pages/reports/ViolationReportPage";
 import ClaimQueuePage from "../../pages/insurer/ClaimQueuePage";
 import ClaimReviewPage from "../../pages/insurer/ClaimReviewPage";
+import PolicyListPage from "../../pages/insurer/PolicyListPage";
 import InsuranceReportPage from "../../pages/reports/InsuranceReportPage";
 import UsersPage from "../../pages/admin/UsersPage";
 import UserDetailPage from "../../pages/admin/UserDetailPage";
@@ -32,7 +33,7 @@ const STAFF_PORTALS = [
   ] },
   { role: ROLES.INSURANCE_STAFF, base: "/insurer", pages: [
     ["claims", <ClaimQueuePage />], ["claims/:id", <ClaimReviewPage />],
-    ["reports", <InsuranceReportPage />],
+    ["policies", <PolicyListPage />], ["reports", <InsuranceReportPage />],
   ] },
   { role: ROLES.ADMIN, base: "/admin", pages: [
     ["users", <UsersPage />], ["users/:id", <UserDetailPage />],
