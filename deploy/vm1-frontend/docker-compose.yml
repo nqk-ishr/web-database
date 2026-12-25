@@ -7,8 +7,8 @@ services:
       args:
         APP: owner
         VITE_API_URL: /api
-        VITE_OWNER_URL: http://192.168.64.130
-        VITE_STAFF_URL: http://192.168.64.130:3001
+        VITE_OWNER_URL: http://${VM1_IP:-192.168.64.130}
+        VITE_STAFF_URL: http://${VM1_IP:-192.168.64.130}:3001
     restart: unless-stopped
     ports:
       - "80:80"
@@ -21,8 +21,8 @@ services:
       args:
         APP: staff
         VITE_API_URL: /api
-        VITE_OWNER_URL: http://192.168.64.130
-        VITE_STAFF_URL: http://192.168.64.130:3001
+        VITE_OWNER_URL: http://${VM1_IP:-192.168.64.130}
+        VITE_STAFF_URL: http://${VM1_IP:-192.168.64.130}:3001
     restart: unless-stopped
     ports:
       - "3001:80"

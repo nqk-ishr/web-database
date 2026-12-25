@@ -7,7 +7,4 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - uploads:/var/app/uploads
-
-volumes:
-  uploads:
+      - /mnt/vm3-uploads:/var/app/uploads
