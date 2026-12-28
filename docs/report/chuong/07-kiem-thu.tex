@@ -1,0 +1,51 @@
+\chapter{Kiểm thử}
+\nguoiviet{Khoa (gộp), cả nhóm viết phần mình}{Hải}
+
+\section{Phạm vi kiểm thử}
+\begin{table}[H]
+\caption{Các loại kiểm thử và nơi lưu kết quả}
+\small
+\begin{tabularx}{\textwidth}{L{3.6cm} Y l}
+\toprule
+Loại & Nơi kiểm tra & Phụ trách \\
+\midrule
+Luồng thành công & \code{backend/tests/integration}, chạy tay trên web & Hải \\
+Dữ liệu sai, giá trị biên & \code{backend/tests/integration}, \minhchung{docs/evidence/03-constraints-tests.md} & Huế \\
+Phân quyền & \code{test_auth_and_rbac.py}, \code{test_routes.py} & Khánh \\
+Rollback & \minhchung{docs/evidence/04-transaction-concurrency.md} & Khánh \\
+Đồng thời & \code{backend/tests/concurrency}, \minhchung{docs/evidence/04-transaction-concurrency.md} & Khánh \\
+Migration, khôi phục & \minhchung{docs/evidence/06-migration-backup-restore.md} & Huế \\
+Triển khai 3 VM & \minhchung{docs/evidence/08-three-vm.md} & Khoa \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Kiểm thử tự động}
+Backend có 157 ca kiểm thử chạy bằng \code{pytest} trên PostgreSQL thật, gồm 108 ca tích hợp và 49 ca đơn vị, đồng thời. Lần chạy ngày 28/12/2026 đạt 157/157. GitHub Actions chạy lại bộ này và build hai web ở mỗi lần push.
+\begin{huongdan}
+Cập nhật số liệu theo lần chạy cuối trên bản nộp.
+\end{huongdan}
+
+\section{Bảng kiểm thử theo kịch bản}
+\begin{huongdan}
+Mỗi người thêm ca thuộc phần mình. Ghi kết quả thực tế của lần chạy thật, kể cả ca không đạt và cách đã sửa (kèm số Issue).
+\end{huongdan}
+{\small
+\begin{longtable}{l L{3.9cm} L{3.4cm} L{3.4cm} l}
+\caption{Kịch bản kiểm thử}\\
+\toprule
+Mã & Thao tác & Mong đợi & Thực tế & Người chạy \\
+\midrule
+\endfirsthead
+\toprule
+Mã & Thao tác & Mong đợi & Thực tế & Người chạy \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+T01 & \canviet{thao tác} & \canviet{mong đợi} & \canviet{thực tế} & \\
+T02 & \canviet{thao tác} & \canviet{mong đợi} & \canviet{thực tế} & \\
+\end{longtable}}
+
+\section{Lỗi đã tìm thấy và cách sửa}
+\canviet{2--4 lỗi tiêu biểu, kèm link Issue hoặc Pull Request}

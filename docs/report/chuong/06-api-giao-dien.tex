@@ -1,0 +1,34 @@
+\chapter{API và giao diện}
+\nguoiviet{Hải}{Khoa}
+
+\section{Thiết kế API}
+\begin{huongdan}
+Nêu quy ước chung: đường dẫn, phân trang, dạng lỗi. Đưa một ví dụ đầy đủ gồm yêu cầu và phản hồi. Không chép lại toàn bộ danh sách API.
+\end{huongdan}
+\canviet{quy ước API và một ví dụ}
+
+Mô tả đầy đủ: \minhchung{docs/api/README.md}.
+
+\section{Xác thực, phân quyền và bảo mật}
+\begin{huongdan}
+Các ý cần có: mật khẩu băm bằng bcrypt; JWT có thời hạn; Backend kiểm tra vai trò ở từng API chứ không chỉ ẩn nút; truy vấn dùng tham số; giới hạn số lần đăng nhập sai; bản ghi ngoài phạm vi trả 404.
+\end{huongdan}
+\canviet{cách phân quyền và bảo mật}
+
+\section{Phác thảo giao diện}
+\begin{huongdan}
+Đặt ảnh phác thảo trong \code{docs/design}, kèm link Figma hoặc công cụ đã dùng và ngày vẽ thật. So sánh ngắn giữa bản phác và giao diện hiện tại.
+\end{huongdan}
+\canviet{ảnh và mô tả bản phác}
+
+\section{Web chủ xe}
+\canviet{ảnh các màn hình chính theo ba nghiệp vụ}
+
+\section{Web quản lý}
+\canviet{ảnh màn hình của từng vai trò}
+
+\section{Trạng thái đang tải, rỗng và lỗi}
+\begin{huongdan}
+Mỗi trạng thái một ảnh thật, lấy từ lần chạy của Issue~28.
+\end{huongdan}
+\canviet{ảnh và cách xử lý}
