@@ -1,0 +1,41 @@
+% Báo cáo Project cuối kỳ. Biên dịch bằng XeLaTeX (xem README.md).
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- Chế độ soạn thảo ---------------------------------------------------
+% \nhaptrue : hiện khung hướng dẫn viết và tên người viết từng chương.
+% \nhapfalse: ẩn chúng đi, dùng cho bản nộp.
+\newif\ifnhap
+\nhaptrue
+%\nhapfalse
+
+\input{thongtin}
+\input{cauhinh}
+
+\begin{document}
+
+\input{bia}
+
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\input{chuong/01-gioi-thieu}
+\input{chuong/02-kien-truc}
+\input{chuong/03-thiet-ke-csdl}
+\input{chuong/04-du-lieu-truy-van}
+\input{chuong/05-nghiep-vu-transaction}
+\input{chuong/06-api-giao-dien}
+\input{chuong/07-kiem-thu}
+\input{chuong/08-migration-sao-luu}
+\input{chuong/09-ket-luan}
+
+\input{tailieu}
+
+\appendix
+\input{phuluc/a-dong-gop}
+\input{phuluc/b-minh-chung}
+
+\end{document}

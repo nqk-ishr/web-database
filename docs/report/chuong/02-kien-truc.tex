@@ -1,0 +1,63 @@
+\chapter{Kiến trúc và triển khai}
+\nguoiviet{Hải}{Khoa}
+
+\section{Kiến trúc tổng thể}
+\begin{huongdan}
+Giải thích đường đi của một yêu cầu, từ trình duyệt đến CSDL, theo Hình~\ref{fig:kien-truc}. Nêu lý do tách ba tầng và vì sao Frontend không nối thẳng PostgreSQL. Phần này nên viết sau khi tự dựng lại 3 VM theo \code{deploy/DEPLOY.md}.
+\end{huongdan}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.15cm,font=\small,
+  vm/.style={draw,rounded corners,align=center,minimum height=1.9cm,text width=3.15cm},
+  mt/.style={-{Stealth},thick}]
+\node[draw,rounded corners,align=center,minimum height=1.9cm,text width=1.7cm] (tb) {Trình duyệt};
+\node[vm,right=of tb] (v1) {\textbf{VM 1}\\ nginx\\ 2 web React\\ cổng 80, 3001};
+\node[vm,right=of v1] (v2) {\textbf{VM 2}\\ FastAPI\\ cổng 8000};
+\node[vm,right=of v2] (v3) {\textbf{VM 3}\\ PostgreSQL 16\\ tệp tải lên (NFS)\\ cổng 5432, 2049};
+\draw[mt] (tb) -- (v1);
+\draw[mt] (v1) -- node[above,font=\footnotesize]{/api/} (v2);
+\draw[mt] (v2) -- (v3);
+\end{tikzpicture}
+\caption{Kiến trúc triển khai trên 3 VM}\label{fig:kien-truc}
+\end{figure}
+
+\canviet{mô tả kiến trúc và luồng xử lý}
+
+\section{Công nghệ sử dụng}
+\begin{table}[H]
+\caption{Công nghệ theo từng thành phần}
+\small
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+Thành phần & Công nghệ & Lý do chọn \\
+\midrule
+CSDL & PostgreSQL 16 & \canviet{lý do} \\
+Backend & Python 3.12, FastAPI, psycopg 3 & \canviet{lý do} \\
+Frontend & React 18, Vite & \canviet{lý do} \\
+Migration & Alembic & \canviet{lý do} \\
+Đóng gói, kiểm thử & Docker Compose, GitHub Actions & \canviet{lý do} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Triển khai trên 3 VM}
+\begin{table}[H]
+\caption{Cấu hình ba máy ảo}
+\small
+\begin{tabularx}{\textwidth}{l l Y l}
+\toprule
+VM & Địa chỉ & Dịch vụ & Ai được truy cập \\
+\midrule
+VM 1 & 192.168.64.130 & Hai web React, nginx (cổng 80 và 3001) & Mọi người dùng \\
+VM 2 & 192.168.64.132 & Backend FastAPI (cổng 8000) & Chỉ VM 1 \\
+VM 3 & 192.168.64.134 & PostgreSQL 16 (5432), NFS lưu tệp (2049) & Chỉ VM 2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{huongdan}
+Cần trả lời: chặn cổng bằng cách nào; tệp tải lên nằm ở đâu; dữ liệu còn sau khi khởi động lại không. Chọn 2--3 ảnh trong \code{docs/evidence/issue-19}. Ghi kết quả dựng lại theo tài liệu: ai dựng, ngày nào, vướng ở đâu.
+\end{huongdan}
+\canviet{cách cấu hình mạng, lưu trữ và kết quả kiểm tra}
+
+Minh chứng: \minhchung{docs/evidence/08-three-vm.md}. Hướng dẫn dựng: \minhchung{deploy/DEPLOY.md}.
