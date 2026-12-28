@@ -1,0 +1,82 @@
+% Gói lệnh và định dạng dùng chung. Thường không cần sửa.
+\usepackage[a4paper,left=3cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{fontspec}
+% Font đi kèm TeX Live, MiKTeX và Overleaf, nên máy nào biên dịch cũng ra giống nhau.
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.88]
+
+\usepackage{setspace}\onehalfspacing
+\usepackage{indentfirst}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{graphicx}
+\graphicspath{{img/}{../erd/}{../design/}{../evidence/img/}{../evidence/issue-19/}}
+\usepackage{pdflscape}
+\usepackage{float}
+\usepackage{booktabs,tabularx,longtable,array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.15}
+\usepackage{enumitem}\setlist{nosep}
+\usepackage{caption}\captionsetup{font=small,labelfont=bf}
+
+\usepackage{xcolor}
+\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta}
+\usepackage[most]{tcolorbox}
+\usepackage{comment}
+
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,
+  frame=single,rulecolor=\color{black!30},keywordstyle=\bfseries,showstringspaces=false,
+  aboveskip=8pt,belowskip=8pt,captionpos=b}
+
+\usepackage{titlesec}
+\titleformat{\chapter}[hang]{\Large\bfseries}{Chương \thechapter.}{0.5em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{16pt}
+
+\usepackage[obeyspaces,spaces]{url}
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={\tendetai}}
+
+% --- Tên tiếng Việt ------------------------------------------------------
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình}
+\renewcommand{\listtablename}{Danh mục bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\bibname}{Tài liệu tham khảo}
+\renewcommand{\appendixname}{Phụ lục}
+\renewcommand{\lstlistingname}{Mã}
+\let\appendixgoc\appendix
+\renewcommand{\appendix}{\appendixgoc
+  \titleformat{\chapter}[hang]{\Large\bfseries}{Phụ lục \thechapter.}{0.5em}{}}
+
+% --- Lệnh riêng của báo cáo ---------------------------------------------
+% \code{ten_bang}: tên bảng, cột, hàm, đường dẫn. Dùng được dấu _ và /.
+% Không đặt \code trong tiêu đề chương, mục hoặc chú thích hình, bảng.
+\DeclareUrlCommand\code{\urlstyle{tt}}
+% Tên dài chỉ được xuống dòng sau dấu _, /, - và khoảng trắng.
+\def\UrlBreaks{\do\_\do\/\do\-\do\ }
+\def\UrlBigBreaks{}
+% \minhchung{docs/evidence/01-row-counts.md}: link tới file trong repo.
+\newcommand{\minhchung}[1]{\href{\repourl/blob/\phienban/#1}{\nolinkurl{#1}}}
+% \issue{22}, \pr{26}: link tới Issue, Pull Request.
+\newcommand{\issue}[1]{\href{\repourl/issues/#1}{\##1}}
+\newcommand{\pr}[1]{\href{\repourl/pull/#1}{PR~\##1}}
+% \canviet{...}: chỗ còn thiếu, luôn hiện màu đỏ kể cả ở bản nộp.
+\newcommand{\canviet}[1]{\textcolor{red}{[Cần viết: #1]}}
+
+\ifnhap
+  \newtcolorbox{huongdan}{breakable,colback=blue!4,colframe=blue!45!black,boxrule=0.4pt,
+    fontupper=\small,title=Hướng dẫn viết (ẩn ở bản nộp),fonttitle=\small\bfseries}
+  \newcommand{\nguoiviet}[2]{\noindent{\small\color{blue!45!black}Người viết: \textbf{#1}.
+    Người kiểm tra: \textbf{#2}.}\par\medskip}
+\else
+  \excludecomment{huongdan}
+  \newcommand{\nguoiviet}[2]{}
+\fi

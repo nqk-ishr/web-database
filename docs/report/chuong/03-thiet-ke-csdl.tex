@@ -1,0 +1,75 @@
+\chapter{Thiết kế cơ sở dữ liệu}
+\nguoiviet{Huế}{Khánh}
+
+\section{Mô hình dữ liệu}
+CSDL có 18 bảng: 16 bảng nghiệp vụ và danh mục, cùng hai bảng thêm sau bằng migration là \code{audit_log} và \code{attachments}. Hình~\ref{fig:erd} là ERD của schema đang chạy.
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{erd.png}
+\caption{ERD của hệ thống}\label{fig:erd}
+\end{figure}
+\end{landscape}
+
+\begin{huongdan}
+Giải thích quan hệ quan trọng, không liệt kê lại từng cột. Nên nói về: \code{ownership_history} biểu diễn quan hệ nhiều--nhiều giữa người và xe theo thời gian; vì sao người chịu phạt được lưu trong \code{violations}; vì sao phí được chép vào hợp đồng. Nêu mức chuẩn hóa và chỗ cố ý lưu lặp.
+\end{huongdan}
+\canviet{giải thích mô hình và lý do thiết kế}
+
+\begin{table}[H]
+\caption{Các nhóm bảng}
+\small
+\begin{tabularx}{\textwidth}{L{3.6cm} Y}
+\toprule
+Nhóm & Bảng \\
+\midrule
+Người dùng, danh mục & \code{roles}, \code{users}, \code{insurers}, \code{vehicle_types}, \code{violation_types}, \code{cameras} \\
+Xe, chủ sở hữu, hồ sơ & \code{vehicles}, \code{ownership_history}, \code{registration_requests}, \code{vehicle_status_history}, \code{attachments} \\
+Vi phạm, nộp phạt & \code{violations}, \code{payments} \\
+Bảo hiểm & \code{insurance_products}, \code{insurance_policies}, \code{policy_payments}, \code{insurance_claims} \\
+Hệ thống & \code{audit_log} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mô tả từng trường: \minhchung{docs/erd/data-dictionary.md}.
+
+\section{Quy tắc nghiệp vụ và nơi bảo vệ}
+\begin{huongdan}
+Cột ``Lý do'' là phần được chấm: vì sao đặt ở CSDL mà không chỉ kiểm tra ở Backend. Thêm hoặc bớt dòng nếu cần.
+\end{huongdan}
+{\small
+\begin{longtable}{L{4.2cm} L{2.2cm} L{4.9cm} L{2.9cm}}
+\caption{Quy tắc quan trọng và ràng buộc tương ứng}\\
+\toprule
+Quy tắc & Loại & Tên trong CSDL & Lý do \\
+\midrule
+\endfirsthead
+\toprule
+Quy tắc & Loại & Tên trong CSDL & Lý do \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Mỗi xe chỉ có một chủ hiện hành & UNIQUE bán phần & \code{uq_ownership_one_current} & \canviet{lý do} \\
+Các khoảng sở hữu của một xe không chồng nhau & EXCLUDE & \code{ex_ownership_no_overlap} & \canviet{lý do} \\
+Mỗi xe tối đa một hồ sơ đang mở & UNIQUE bán phần & \code{uq_req_one_open_per_vehicle} & \canviet{lý do} \\
+Còn nợ phạt hoặc xe bị báo mất thì không sang tên & Trigger & \code{trg_requests_before_insert}, \code{trg_requests_before_approve} & \canviet{lý do} \\
+Mỗi vi phạm chỉ nộp phạt thành công một lần & UNIQUE bán phần & \code{uq_payment_one_success} & \canviet{lý do} \\
+Người chịu phạt là chủ xe lúc vi phạm; mức phạt nằm trong khung & Trigger & \code{trg_violations_checks} & \canviet{lý do} \\
+Hợp đồng hiệu lực của một xe không chồng nhau & EXCLUDE & \code{ex_policy_no_overlap} & \canviet{lý do} \\
+Tổng bồi thường không vượt hạn mức & Trigger & \code{trg_claims_before_update} & \canviet{lý do} \\
+Trạng thái chỉ đổi theo đường cho phép & Trigger & \code{trg_vehicles_transitions} và các trigger cùng loại & \canviet{lý do} \\
+\end{longtable}}
+
+\section{Xử lý xóa và sửa}
+\begin{huongdan}
+Nêu khóa ngoại dùng cách nào khi xóa dòng cha (xem \code{ON DELETE} trong \code{database/schema.sql}), và vì sao khóa tài khoản bằng \code{is_active} thay vì xóa.
+\end{huongdan}
+\canviet{cách xử lý xóa, sửa}
+
+\section{Kiểm tra ràng buộc}
+Nhóm thử 10 ràng buộc, mỗi ràng buộc một ca hợp lệ và một ca bị từ chối, tổng cộng 20 ca và cả 20 đều đúng mong đợi. Chi tiết: \minhchung{docs/evidence/03-constraints-tests.md}.
+
+\canviet{chọn 1--2 ca tiêu biểu, trích câu lệnh và thông báo lỗi}

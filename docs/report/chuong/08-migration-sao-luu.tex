@@ -1,0 +1,32 @@
+\chapter{Migration, sao lưu và khôi phục}
+\nguoiviet{Huế}{Khánh}
+
+\section{Quản lý phiên bản schema}
+\begin{table}[H]
+\caption{Các phiên bản migration}
+\small
+\begin{tabularx}{\textwidth}{l Y}
+\toprule
+Phiên bản & Nội dung \\
+\midrule
+0001 & Schema gốc 16 bảng; bỏ qua nếu CSDL đã nạp sẵn \\
+0002 & Thêm bảng \code{audit_log} \\
+0003 & Thêm bảng \code{attachments} \\
+0004 & Thêm view \code{v_vehicle_overview} \\
+0005 & Thêm hai chỉ mục hiệu năng \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{huongdan}
+Trình bày: chạy migration trên CSDL đã có dữ liệu, lùi rồi tiến lại, dữ liệu cũ giữ nguyên. Nêu cách xử lý khi migration lỗi giữa chừng (mỗi migration là một transaction). Nếu có migration mới từ Issue~29 thì thêm vào bảng.
+\end{huongdan}
+\canviet{cách chạy, kiểm tra dữ liệu cũ và phương án khi lỗi}
+
+\section{Sao lưu và khôi phục}
+Nhóm sao lưu bộ dữ liệu lớn rồi khôi phục sang một CSDL khác. Số dòng của 16 bảng khớp nhau; 74 chỉ mục, 109 ràng buộc và 18 trigger đều còn đủ.
+\begin{huongdan}
+Còn thiếu ở \code{docs/evidence/06}: sao lưu tệp tải lên, và so sánh hai bảng \code{audit_log}, \code{attachments}. Bổ sung xong thì cập nhật đoạn trên.
+\end{huongdan}
+\canviet{quy trình, lịch sao lưu và kết quả đối chiếu tệp}
+
+Minh chứng: \minhchung{docs/evidence/06-migration-backup-restore.md}.

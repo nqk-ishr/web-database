@@ -1,0 +1,38 @@
+\chapter{Phân công và đóng góp cá nhân}
+
+\begin{huongdan}
+Mỗi người tự viết file của mình trong \code{phuluc}: đã làm gì, phần khó nhất, đã kiểm tra bài của ai, đã sửa gì sau góp ý. Chỉ ghi việc có trong commit, Issue hoặc Pull Request. Phần dùng AI ghi khớp với \code{AI_USAGE.md}.
+\end{huongdan}
+
+{\small
+\begin{longtable}{L{1.5cm} L{6.6cm} L{2.2cm} L{3.7cm}}
+\caption{Phân công theo Issue}\\
+\toprule
+Người làm & Hạng mục & Kiểm tra & Minh chứng \\
+\midrule
+\endfirsthead
+\toprule
+Người làm & Hạng mục & Kiểm tra & Minh chứng \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Khánh & API báo cáo tình trạng xe & Huế & \issue{11}, \pr{18} \\
+Khánh & Transaction, rollback, đồng thời & Huế & \issue{22}, \pr{26} \\
+Khánh & README và mô tả API & Hải & \issue{30}, \pr{32} \\
+Huế & Gộp migration về Alembic & Khánh & \issue{10}, \pr{17} \\
+Huế & ERD, từ điển dữ liệu, ràng buộc & Khánh & \issue{21}, \pr{25} \\
+Huế & API danh mục, phân trang nợ phạt & Khánh & \issue{29} \\
+Hải & Tách web chủ xe và web quản lý & Khoa & \issue{12}, \pr{14} \\
+Hải & Danh sách hợp đồng bảo hiểm & Huế & \issue{20}, \pr{23} \\
+Hải & Chạy 3 luồng web chủ xe & Khoa & \issue{28} \\
+Khoa & View tình trạng xe, đo hiệu năng & Khánh & \issue{9}, \pr{13} \\
+Khoa & Triển khai 2 web trên VM 1 & Hải & \issue{15}, \pr{16} \\
+Khoa & Lưu tệp trên VM 3, hoàn thiện 3 VM & Hải & \issue{19}, \pr{24} \\
+Khoa & Số dòng và kết quả 11 truy vấn & Huế & \issue{27}, \pr{31} \\
+\end{longtable}}
+
+\input{phuluc/a1-khanh}
+\input{phuluc/a2-hue}
+\input{phuluc/a3-hai}
+\input{phuluc/a4-khoa}
