@@ -1,5 +1,6 @@
 """Báo cáo thống kê (chỉ đọc)."""
 from app.core.config import INSURANCE, LATE_FEE_RATE, TODAY, TZ
+from app.core.pagination import paginate
 from app.db.session import q, tx
 
 
@@ -20,12 +21,13 @@ def violations_report(from_date, to_date):
         }
 
 
-def unpaid_fines_report():
-    """Báo cáo 2: xe và chủ xe còn phạt chưa nộp (Đã xác minh / Đã thông báo), kèm phạt trễ tính đến hôm nay."""
+def unpaid_fines_report(pg):
+    """Báo cáo 2: xe và chủ xe còn phạt chưa nộp (Đã xác minh / Đã thông báo), kèm phạt trễ tính đến hôm nay.
+    Luôn phân trang: {items, total, page, size, pages}, sắp theo tiền phạt giảm dần."""
     overdue = f"(v.status = 'notified' AND v.due_date < {TODAY})"
-    with tx() as cur:
-        return q(cur, f"""
-            SELECT ve.plate_number, u.full_name AS owner, count(*) AS violations,
+    cols = "plate_number, owner, violations, total_fine, overdue_violations, late_fee"
+    frm = f"""FROM (
+            SELECT ve.vehicle_id, u.user_id, ve.plate_number, u.full_name AS owner, count(*) AS violations,
                    COALESCE(SUM(v.fine_amount), 0) AS total_fine,
                    count(*) FILTER (WHERE {overdue}) AS overdue_violations,
                    COALESCE(SUM(CASE WHEN {overdue}
@@ -34,8 +36,10 @@ def unpaid_fines_report():
             JOIN vehicles ve USING (vehicle_id)
             JOIN users u ON u.user_id = v.liable_owner_id
             WHERE v.status IN ('verified', 'notified')
-            GROUP BY ve.vehicle_id, ve.plate_number, u.user_id, u.full_name
-            ORDER BY total_fine DESC""")
+            GROUP BY ve.vehicle_id, ve.plate_number, u.user_id, u.full_name) x"""
+    order = "total_fine DESC, vehicle_id, user_id"       # có khóa phụ để các trang không trùng/sót dòng
+    with tx() as cur:
+        return paginate(cur, cols, frm, [], {}, order, pg)
 
 
 def insurance_report(u):

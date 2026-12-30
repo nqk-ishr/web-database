@@ -16,6 +16,10 @@ def record_violation(b, u):
         v = q1(cur, "SELECT vehicle_id FROM vehicles WHERE plate_number = %s", (plate,))
         vid = v["vehicle_id"] if v else None
         liable = q1(cur, "SELECT fn_owner_at(%s, %s) AS o", (vid, b.occurred_at))["o"] if vid else None
+        vtype = q1(cur, "SELECT is_active FROM violation_types WHERE violation_type_id = %s",
+                   (b.violation_type_id,))
+        if vtype and not vtype["is_active"]:
+            raise HTTPException(400, "Loại lỗi đã ngừng sử dụng")
         return q1(cur, """INSERT INTO violations (vehicle_id, plate_number_captured, liable_owner_id,
                                                   violation_type_id, camera_id, occurred_at)
                           VALUES (%s, %s, %s, %s, %s, %s)
