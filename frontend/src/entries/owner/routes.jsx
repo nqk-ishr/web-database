@@ -5,6 +5,7 @@ import { ROLES } from "../../constants/roles";
 import LoginPage from "../../pages/auth/LoginPage";
 import RegisterPage from "../../pages/auth/RegisterPage";
 import ChangePasswordPage from "../../pages/account/ChangePasswordPage";
+import AccountPage from "../../pages/account/AccountPage";
 import HomePage from "../../pages/owner/HomePage";
 import VehicleDetailPage from "../../pages/owner/VehicleDetailPage";
 import MyViolationsPage from "../../pages/owner/MyViolationsPage";
@@ -48,6 +49,7 @@ export default function OwnerRoutes() {
           <Route path="/claims" element={<MyClaimsPage />} />
           <Route path="/claims/new" element={<NewClaimPage />} />
           <Route path="/claims/:id" element={<ClaimDetailPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route path="/account/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>

@@ -5,6 +5,7 @@ import { useMyRequests } from "../../hooks/useRequests";
 import { useMyClaims } from "../../hooks/useClaims";
 import { waitingForMe } from "../../utils/requests";
 import VehicleCard from "../../components/domain/VehicleCard";
+import { policyDaysLeft } from "../../components/domain/PolicyLine";
 import { PageHeader } from "../../components/ui/Field";
 import { Loading, ErrorBox, Empty } from "../../components/feedback/State";
 
@@ -12,30 +13,40 @@ export default function HomePage() {
   const { user } = useAuth();
   const { data, isLoading, error, refetch } = useMyVehicles();
   const { data: claims } = useMyClaims();
-  const { data: requests } = useMyRequests();       // chỉ để hiện thông báo, lỗi không chặn trang
+  const { data: requests } = useMyRequests();       // chỉ để hiện việc cần làm, lỗi không chặn trang
   if (isLoading) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={refetch} />;
   const unpaid = data.reduce((s, v) => s + v.unpaid_violations, 0);
   const needInfo = (claims ?? []).filter((c) => c.canSupplement).length;
   const incoming = (requests ?? []).filter((r) => waitingForMe(r, user.user_id)).length;
+
+  // Xếp theo độ gấp: tiền phạt, bảo hiểm, rồi hồ sơ đang chờ
+  const tasks = [
+    unpaid > 0 && { key: "fine", tone: "bad", title: `${unpaid} vi phạm chưa nộp phạt`, note: "Xe còn nợ phạt sẽ không sang tên được.", to: "/violations", action: "Xem và nộp phạt" },
+    ...data.filter((v) => v.status === "normal" && v.policy?.status === "active" && policyDaysLeft(v.policy) <= 30).map((v) => {
+      const left = policyDaysLeft(v.policy);
+      return { key: `ins${v.vehicle_id}`, tone: left < 0 ? "bad" : "warn", title: `Bảo hiểm xe ${v.plate_number} ${left < 0 ? "đã hết hạn" : `còn ${left} ngày`}`, to: `/insurance/buy?vehicle_id=${v.vehicle_id}`, action: "Gia hạn bảo hiểm" };
+    }),
+    needInfo > 0 && { key: "claim", tone: "warn", title: `${needInfo} yêu cầu bồi thường cần bổ sung`, to: "/claims", action: "Bổ sung thông tin" },
+    incoming > 0 && { key: "transfer", tone: "warn", title: `${incoming} hồ sơ sang tên chờ bạn xác nhận`, note: "Bạn là bên mua.", to: "/requests", action: "Xem hồ sơ" },
+  ].filter(Boolean);
+
   return (
     <>
       <PageHeader title="Xe của tôi" subtitle={`${data.length} xe đang đứng tên bạn`}
-        actions={<Link className="btn" to="/register-vehicle">Đăng ký xe mới</Link>} />
-      {needInfo > 0 && (
-        <div className="card alert"><div className="row">
-          <p><b>{needInfo} yêu cầu bồi thường cần bạn bổ sung thông tin.</b></p>
-          <Link className="btn btn2" to="/claims">Xem yêu cầu</Link></div></div>
-      )}
-      {incoming > 0 && (
-        <div className="card alert"><div className="row">
-          <p><b>{incoming} hồ sơ sang tên đang chờ bạn xác nhận</b> với tư cách bên mua.</p>
-          <Link className="btn btn2" to="/requests">Xem hồ sơ</Link></div></div>
-      )}
-      {unpaid > 0 && (
-        <div className="card alert"><div className="row">
-          <p><b>Bạn có {unpaid} vi phạm chưa nộp phạt.</b> Xe còn nợ phạt sẽ không sang tên được cho đến khi nộp xong.</p>
-          <Link className="btn btn2" to="/violations">Xem vi phạm</Link></div></div>
+        actions={<Link className="btn btn2" to="/register-vehicle">Đăng ký xe mới</Link>} />
+      {tasks.length > 0 && (
+        <section className="card tasks" aria-labelledby="tasks-title">
+          <h2 id="tasks-title">Việc cần làm ({tasks.length})</h2>
+          <ul>
+            {tasks.map((t, i) => (
+              <li key={t.key} className={`task ${t.tone}-line`}>
+                <div><b>{t.title}</b>{t.note && <p className="muted">{t.note}</p>}</div>
+                <Link className={i === 0 ? "btn" : "btn btn2"} to={t.to}>{t.action}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {data.length === 0
         ? <Empty text="Bạn chưa có xe nào. Hãy đăng ký xe mới." />

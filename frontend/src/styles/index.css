@@ -40,7 +40,7 @@ select:focus-visible,textarea:focus-visible{outline:3px solid #7FB0E6;outline-of
 .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 .filters label{min-width:160px}
 .pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.table-scroll{overflow-x:auto}
+.table-scroll{overflow-x:auto;position:relative}
 tr.click{cursor:pointer}tr.click:hover{background:#F4F8FC}
 .backdrop{position:fixed;inset:0;background:rgba(20,32,43,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .modal{background:#fff;border-radius:12px;max-width:480px;width:100%;padding:24px;display:flex;flex-direction:column;gap:16px;outline:none}
@@ -96,3 +96,47 @@ th.num,td.num{text-align:right;white-space:nowrap}
 .bar-cell .bar{position:absolute;right:0;top:0;bottom:0;background:#DCE9FA;z-index:-1}
 .card ul{margin:0;padding-left:20px}
 code{font-size:12px;word-break:break-all}
+
+/* ---- Cải thiện: khung giao diện, việc cần làm, màn hình nhỏ ---- */
+a:focus-visible,button:focus-visible,tr.click:focus-visible{outline:3px solid #2F6FB3;outline-offset:2px}
+.shell{display:grid;grid-template:"bar bar" 64px "side main" 1fr/240px minmax(0,1fr);min-height:100vh}
+.shell.mini{grid-template-columns:72px minmax(0,1fr)}
+.bar{grid-area:bar;position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line)}
+.bar .logo{text-decoration:none;min-width:200px}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:none;border:0;border-radius:8px;color:var(--ink);cursor:pointer}
+.burger{display:none}
+.search{position:relative;flex:1;min-width:0;max-width:460px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #C5D0DB;border-radius:8px}
+.search input{border:0;flex:1;min-width:0;min-height:40px;padding:0;outline:none}
+.search:focus-within{outline:3px solid #2F6FB3}
+.account{position:relative;margin-left:auto}
+.account-btn{display:flex;align-items:center;gap:10px;background:none;border:0;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;min-height:44px}
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700}
+.drop{position:absolute;top:calc(100% + 8px);right:0;z-index:50;min-width:220px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;margin:0;list-style:none}
+.drop p{padding:6px 10px}
+.account .drop a,.account .drop button{display:block;width:100%;text-align:left;padding:10px;background:none;border:0;font:14px Inter,sans-serif;color:var(--ink);text-decoration:none;cursor:pointer}
+.results{left:0;top:calc(100% + 6px);max-height:60vh;overflow-y:auto}
+.results li{padding:4px 6px}.results a{display:flex;flex-direction:column;padding:6px;text-decoration:none;color:var(--ink)}
+.side{grid-area:side;position:sticky;top:64px;height:calc(100vh - 64px);display:flex;flex-direction:column;gap:4px;padding:12px;background:#fff;border-right:1px solid var(--line)}
+.side a{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 13px;border-radius:8px;color:#44525F;text-decoration:none;font-size:14px;white-space:nowrap}
+.side a.active{background:var(--brand);color:#fff;font-weight:600}
+.side .collapse{margin:auto auto 0 0}
+.mini .side a span{display:none}
+.mini .side a:hover::after,.mini .side a:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 14px);background:var(--ink);color:#fff;padding:8px 12px;border-radius:8px;z-index:40}
+.shell>.wrap{grid-area:main;width:100%;min-width:0}
+.wrap>*,.card{min-width:0;max-width:100%}
+.tasks ul{list-style:none;margin:0;padding:0}
+.task{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0 12px 12px;border-top:1px solid var(--line);border-left:4px solid}
+.task.bad-line{border-left-color:#B42318}.task.warn-line{border-left-color:#B7791F}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.actions .btn{flex:1}
+@media (max-width:720px){
+  .shell,.shell.mini{grid-template:"bar" 64px "main" 1fr/minmax(0,1fr)}
+  .burger{display:inline-flex}
+  .bar{gap:8px;padding:0 8px}.bar .logo{display:none}.account-btn .name{display:none}
+  .side{display:none;position:fixed;left:0;bottom:0;width:240px;height:auto;z-index:40;box-shadow:8px 0 24px rgba(0,0,0,.15)}
+  .open .side{display:flex}
+  .mini .side a span{display:inline}.mini .side a::after{display:none}
+  .side .collapse{display:none}
+  .wrap{padding:20px 16px;gap:16px}
+  .task .btn{width:100%}
+}
