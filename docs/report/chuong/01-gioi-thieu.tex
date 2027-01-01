@@ -1,0 +1,43 @@
+\chapter{Giới thiệu bài toán}
+\nguoiviet{Khánh}{Huế}
+
+\section{Bối cảnh và lý do chọn đề tài}
+\begin{huongdan}
+Viết 2--3 đoạn: cơ quan quản lý phải theo dõi những gì, chủ xe gặp khó khăn gì, hệ thống giải quyết điểm nào. Có thể dựa vào mục 3.1 của bản đăng ký đề tài, nhưng viết lại theo hệ thống đã làm.
+\end{huongdan}
+\canviet{bối cảnh và lý do chọn đề tài}
+
+\section{Mục tiêu và phạm vi}
+\begin{huongdan}
+Nêu mục tiêu cụ thể, đo được. Phạm vi ghi rõ cả phần \emph{không} làm: đăng kiểm và niên hạn, kết nối thanh toán thật, hoàn phí hợp đồng đã hiệu lực. Nói rõ dữ liệu là giả lập.
+\end{huongdan}
+\canviet{mục tiêu và phạm vi}
+
+\section{Người sử dụng}
+Hệ thống có hai web dùng chung một API. Mỗi web chỉ nhận đúng nhóm vai trò của nó.
+
+\begin{table}[H]
+\caption{Vai trò và chức năng chính}
+\small
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+Web & Vai trò & Chức năng chính \\
+\midrule
+Chủ xe & Chủ xe & Xem xe, gửi hồ sơ đăng ký và sang tên, nộp phạt, mua bảo hiểm, yêu cầu bồi thường \\
+Quản lý & Cán bộ đăng ký & Duyệt hồ sơ, cấp biển số, xử lý xe báo mất \\
+Quản lý & Cán bộ xử lý vi phạm & Ghi nhận, xác minh, ra quyết định xử phạt, xem báo cáo vi phạm \\
+Quản lý & Nhân viên bảo hiểm & Xem hợp đồng và thẩm định bồi thường của công ty mình \\
+Quản lý & Quản trị & Quản lý tài khoản, xem nhật ký và các báo cáo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ba nghiệp vụ chính}
+\begin{huongdan}
+Mỗi nghiệp vụ viết một đoạn ngắn: ai bắt đầu, ai xử lý, kết quả là gì. Chi tiết trạng thái và transaction để ở Chương~5. Nêu một câu về liên hệ giữa ba nghiệp vụ, ví dụ nợ phạt thì không sang tên được.
+\end{huongdan}
+\begin{enumerate}
+  \item \textbf{Đăng ký xe và sang tên.} \canviet{tóm tắt}
+  \item \textbf{Vi phạm và nộp phạt.} \canviet{tóm tắt}
+  \item \textbf{Bảo hiểm và bồi thường.} \canviet{tóm tắt}
+\end{enumerate}

@@ -1,0 +1,117 @@
+\chapter{Dữ liệu, truy vấn và hiệu năng}
+\nguoiviet{Khoa}{Hải}
+
+\section{Hai bộ dữ liệu}
+\begin{huongdan}
+Nêu cách sinh dữ liệu lớn: khoảng thời gian mô phỏng, làm sao để dữ liệu đúng quan hệ và trạng thái, vì sao chạy lại vẫn ra cùng kết quả. Mọi dữ liệu đều là giả lập.
+\end{huongdan}
+\canviet{cách sinh dữ liệu}
+
+{\small
+\begin{longtable}{l r r}
+\caption{Số dòng từng bảng (đếm ngày 26/12/2026, PostgreSQL 16.16)}\\
+\toprule
+Bảng & Bộ demo & Bộ lớn \\
+\midrule
+\endfirsthead
+\toprule
+Bảng & Bộ demo & Bộ lớn \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{violations} & 11 & 300.000 \\
+\code{payments} & 8 & 203.725 \\
+\code{vehicle_status_history} & 11 & 93.950 \\
+\code{ownership_history} & 10 & 93.750 \\
+\code{vehicles} & 9 & 75.000 \\
+\code{users} & 17 & 60.032 \\
+\code{policy_payments} & 12 & 59.625 \\
+\code{insurance_policies} & 11 & 56.250 \\
+\code{registration_requests} & 10 & 36.385 \\
+\code{insurance_claims} & 10 & 1.118 \\
+\code{cameras} & 10 & 300 \\
+\code{insurance_products} & 10 & 40 \\
+\code{violation_types} & 6 & 30 \\
+\code{vehicle_types} & 10 & 10 \\
+\code{roles} & 5 & 5 \\
+\code{insurers} & 2 & 2 \\
+\midrule
+Tổng (16 bảng) & 152 & 980.222 \\
+\end{longtable}}
+
+Minh chứng: \minhchung{docs/evidence/01-row-counts.md}.
+
+\section{Truy vấn nghiệp vụ}
+{\small
+\begin{longtable}{l L{6.4cm} L{4.2cm} l}
+\caption{11 truy vấn nghiệp vụ}\\
+\toprule
+Mã & Mục đích & Kỹ thuật & Người viết \\
+\midrule
+\endfirsthead
+\toprule
+Mã & Mục đích & Kỹ thuật & Người viết \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Q01 & Vi phạm quá hạn và phạt trễ ước tính & JOIN, lọc & Khoa \\
+Q02 & Chủ xe vi phạm nhiều nhất & Tổng hợp, hàm cửa sổ & Khoa \\
+Q03 & Tiền phạt chưa nộp theo loại lỗi & Tổng hợp, hàm cửa sổ & Khoa \\
+Q04 & Ba camera ghi nhận nhiều nhất mỗi tháng & CTE, hàm cửa sổ & Khoa \\
+Q05 & Lịch sử vi phạm của một xe & JOIN, phân trang & Khoa \\
+Q06 & Các lần sang tên gần nhất & CTE, \code{LAG} & Khoa \\
+Q07 & Hồ sơ chờ duyệt lâu nhất & JOIN, LEFT JOIN & Khoa \\
+Q08 & Bảo hiểm sắp hết hạn, chưa gia hạn & \code{NOT EXISTS} & Khoa \\
+Q09 & Xe nợ phạt mà không có bảo hiểm hiệu lực & Truy vấn con, \code{NOT EXISTS} & Khoa \\
+Q10 & Phí thu và bồi thường theo công ty & CTE, \code{FILTER} & Khoa \\
+Q11 & Số xe theo trạng thái và bảo hiểm & View, tổng hợp & Khoa \\
+\end{longtable}}
+\begin{huongdan}
+Chọn 2--3 truy vấn để giải thích kỹ: bài toán, ý tưởng, câu SQL, vài dòng kết quả. Không chép cả 11 truy vấn vào báo cáo. Các thành viên khác cũng có truy vấn trong API (báo cáo, danh sách hợp đồng); nên nêu một truy vấn của mỗi người.
+\end{huongdan}
+\canviet{giải thích các truy vấn được chọn}
+
+Câu SQL và kết quả đầy đủ: \minhchung{docs/evidence/02-queries-results.md}.
+
+\section{View và báo cáo}
+View \code{v_vehicle_overview} cho mỗi xe một dòng: chủ hiện hành, tình trạng bảo hiểm, số vi phạm và tiền phạt chưa nộp. API \code{/api/reports/vehicle-overview} đọc từ view này.
+\begin{huongdan}
+Giải thích vì sao dùng view. Ghi tên màn hình hiển thị số liệu của view; ngày 28/12/2026 giao diện chưa có màn hình này. Đưa ảnh ít nhất hai báo cáo trên giao diện.
+\end{huongdan}
+\canviet{vai trò của view và ảnh các báo cáo}
+
+\section{Chỉ mục và hiệu năng}
+\begin{table}[H]
+\caption{Hai chỉ mục thêm vào bảng vi phạm}
+\small
+\begin{tabularx}{\textwidth}{L{4.3cm} Y L{2.4cm}}
+\toprule
+Chỉ mục & Định nghĩa & Truy vấn \\
+\midrule
+\code{ix_vio_vehicle_time} & \code{(vehicle_id, occurred_at DESC)} & Q05 \\
+\code{ix_vio_unpaid_vehicle} & \code{(vehicle_id)}, kèm \code{fine_amount}, \code{due_date}, \code{status}; chỉ lập cho vi phạm chưa nộp & Q09, Q11 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\caption{Thời gian chạy trước và sau khi có chỉ mục}
+\small
+\begin{tabular}{l r r r r}
+\toprule
+Truy vấn & Trước (ms) & Sau (ms) & Buffers trước & Buffers sau \\
+\midrule
+Q05 & 30,7 & 0,17 & 5.920 & 21 \\
+Q09 & 167,5 & 79,5 & 8.403 & 2.886 \\
+Q11 & quá 60.000 & 563 & không có & 504.810 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{huongdan}
+Trích phần chính của kế hoạch \code{EXPLAIN (ANALYZE, BUFFERS)} trước và sau của Q05, chỉ ra chỗ đổi từ quét cả bảng sang dùng chỉ mục. Nêu cả 8 truy vấn không nhanh hơn và lý do. Ghi môi trường đo: file 05 đang ghi PostgreSQL 17 trong khi hệ thống chạy bản 16; cần kiểm tra lại hoặc đo lại trên bản 16.
+\end{huongdan}
+\canviet{phân tích kế hoạch thực thi và đánh đổi của chỉ mục}
+
+Minh chứng: \minhchung{docs/evidence/05-performance-explain.md}.

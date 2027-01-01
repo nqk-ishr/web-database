@@ -1,0 +1,67 @@
+\chapter{Nghiệp vụ, transaction và đồng thời}
+\nguoiviet{Khánh}{Huế}
+
+\section{Vòng đời của các đối tượng}
+\begin{table}[H]
+\caption{Các đường chuyển trạng thái chính}
+\small
+\begin{tabularx}{\textwidth}{L{2.8cm} Y}
+\toprule
+Đối tượng & Đường chuyển \\
+\midrule
+Hồ sơ & Chờ xác nhận $\rightarrow$ Chờ duyệt $\rightarrow$ Đã duyệt, Từ chối hoặc Cần bổ sung; Cần bổ sung $\rightarrow$ Chờ duyệt; hồ sơ đang mở có thể bị hủy \\
+Vi phạm & Mới ghi nhận $\rightarrow$ Đã xác minh $\rightarrow$ Đã thông báo $\rightarrow$ Đã nộp phạt; hai trạng thái đầu có thể bị hủy \\
+Hợp đồng & Chờ thanh toán $\rightarrow$ Hiệu lực hoặc Đã hủy \\
+Bồi thường & Chờ thẩm định $\rightarrow$ Đã duyệt, Từ chối hoặc Cần bổ sung; Cần bổ sung $\rightarrow$ Chờ thẩm định; Đã duyệt $\rightarrow$ Đã chi trả; yêu cầu chưa xử lý xong có thể bị hủy \\
+Xe & Bình thường $\rightarrow$ Báo mất $\rightarrow$ Bình thường hoặc Đã thu hồi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{huongdan}
+Giải thích vì sao ``Quá hạn'' và ``Hết hạn'' được suy ra từ ngày mà không lưu.
+\end{huongdan}
+\canviet{giải thích vòng đời}
+
+\section{Nghiệp vụ 1: Đăng ký và sang tên}
+\canviet{các bước, quy tắc chặn sang tên, ảnh màn hình}
+
+\section{Nghiệp vụ 2: Vi phạm và nộp phạt}
+\canviet{các bước, cách xác định người chịu phạt, phạt trễ, ảnh màn hình}
+
+\section{Nghiệp vụ 3: Bảo hiểm và bồi thường}
+\canviet{các bước, điều kiện nhận yêu cầu, ảnh màn hình}
+
+\section{Transaction ghi nhiều bảng}
+\begin{huongdan}
+Lấy ca duyệt bồi thường mất cắp làm ví dụ chính, vì nó ghi nhiều bảng nhất. Trích đoạn ngắn trong \code{backend/app/services/insurance.py}, giải thích mỗi thao tác là một transaction (hàm \code{tx}).
+\end{huongdan}
+Duyệt một yêu cầu bồi thường mất cắp làm các việc sau trong cùng một transaction:
+\begin{enumerate}
+  \item Khóa hàng xe, hợp đồng rồi yêu cầu bồi thường; kiểm tra lại điều kiện.
+  \item Chuyển yêu cầu sang Đã duyệt, chuyển xe sang Báo mất.
+  \item Hủy hồ sơ đang mở và hợp đồng chờ thanh toán của xe.
+  \item Ghi lịch sử trạng thái xe và nhật ký thao tác.
+\end{enumerate}
+\canviet{giải thích thêm và trích mã}
+
+\section{Kết quả thử rollback và đồng thời}
+\begin{table}[H]
+\caption{Các ca thử transaction và đồng thời}
+\small
+\begin{tabularx}{\textwidth}{l Y Y l}
+\toprule
+Ca & Tình huống & Kết quả & Kết luận \\
+\midrule
+R1 & Duyệt hồ sơ với biển số đã có & HTTP 409, không bảng nào thay đổi & Đạt \\
+R2 & Lỗi giữa chừng, sau khi đã ghi hai bảng & Hai lệnh ghi trước đó được hủy theo & Đạt \\
+C1 & 5 yêu cầu nộp phạt cùng lúc cho một vi phạm & 1 lần thành công, 4 lần HTTP 409 & Đạt \\
+C2 & Quan sát 5 yêu cầu chờ khóa hàng & Cả 5 phải chờ, sau đó chỉ một thành công & Đạt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{huongdan}
+Giải thích \code{SELECT ... FOR UPDATE}, thứ tự khóa cố định để tránh deadlock, và lớp bảo vệ thứ hai ở CSDL (\code{uq_payment_one_success}). Nói rõ điều gì xảy ra nếu bỏ khóa.
+\end{huongdan}
+\canviet{giải thích cách bảo vệ}
+
+Minh chứng: \minhchung{docs/evidence/04-transaction-concurrency.md}.
