@@ -14,6 +14,11 @@ const PATH = {
   [R.ADMIN]: { user: "/admin/users/" },
 };
 
+// Nhân viên bảo hiểm không có trang chi tiết hợp đồng nên mở danh sách đã lọc.
+// Hợp đồng chờ thanh toán chưa có số chứng nhận (title rỗng): lọc theo biển số (subtitle).
+const linkTo = (role, r) => PATH[role][r.kind]
+  + (r.kind === "policy" && role === R.INSURANCE_STAFF ? encodeURIComponent(r.title ?? r.subtitle) : r.id);
+
 export default function SearchBox({ role }) {
   const [text, setText] = useState("");
   const q = text.trim();
@@ -26,8 +31,8 @@ export default function SearchBox({ role }) {
         <ul className="drop results">
           {(data ?? []).map((r) => (
             <li key={r.kind + r.id}>
-              <Link to={PATH[role][r.kind] + (r.kind === "policy" && role === R.INSURANCE_STAFF ? r.title : r.id)} onClick={() => setText("")}>
-                <b>{r.title}</b><span className="muted">{KIND[r.kind]}: {r.subtitle}</span>
+              <Link to={linkTo(role, r)} onClick={() => setText("")}>
+                <b>{r.title ?? "Chưa có số chứng nhận"}</b><span className="muted">{KIND[r.kind]}: {r.subtitle}</span>
               </Link>
             </li>
           ))}

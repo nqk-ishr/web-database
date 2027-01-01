@@ -1,6 +1,6 @@
 # Mô tả API
 
-Backend FastAPI, 89 API. Bản tương tác (Swagger): `/api/docs`; bản OpenAPI: `/api/openapi.json`. Chạy cục bộ thì mở http://localhost:8000/api/docs.
+Backend FastAPI, 90 API. Bản tương tác (Swagger): `/api/docs`; bản OpenAPI: `/api/openapi.json`. Chạy cục bộ thì mở http://localhost:8000/api/docs.
 
 ## Quy ước chung
 
@@ -67,6 +67,7 @@ Các mã 401, 403 (sai vai trò) và 422 áp dụng cho mọi API cần đăng n
 | `GET /catalog/vehicle-types` | Mọi vai trò | | Danh sách `vehicle_type_id`, `name`, `usage_purpose` | |
 | `GET /catalog/violation-types` | VP, QT | | Danh sách lỗi đang dùng: `violation_type_id`, `code`, `description`, `min_fine`, `max_fine` | |
 | `GET /catalog/cameras` | VP, QT | | Danh sách `camera_id`, `code`, `location_name` | |
+| `GET /search` | Mọi vai trò | `q` (2–50 ký tự) | Danh sách `kind` (`vehicle`, `violation`, `request`, `policy`, `claim`, `user`), `id`, `title`, `subtitle`; tối đa 5 dòng mỗi loại. Mỗi vai trò chỉ tìm trong dữ liệu được xem; `title` là `null` khi hợp đồng chưa có số chứng nhận | |
 | `GET /users/lookup` | CX | `citizen_id` | `user_id`, `full_name` của người mua | 404 không có chủ xe khác với CCCD này |
 
 ## 3. Phương tiện
