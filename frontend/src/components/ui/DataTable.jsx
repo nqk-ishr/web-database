@@ -12,7 +12,9 @@ export default function DataTable({ columns, rows, rowKey, empty = "Không có d
         <thead><tr>{columns.map((c) => <th key={c.key}>{c.header}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r[rowKey]} className={onRowClick ? "click" : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+            <tr key={r[rowKey]} className={onRowClick ? "click" : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
+              onKeyDown={onRowClick ? (e) => { if (e.key === "Enter" && e.target === e.currentTarget) onRowClick(r); } : undefined}>
               {columns.map((c) => <td key={c.key}>{c.render ? c.render(r) : r[c.key] ?? "–"}</td>)}
             </tr>
           ))}

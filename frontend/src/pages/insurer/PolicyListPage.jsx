@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { usePolicyList } from "../../hooks/useStaff";
 import PagedTable, { StatusTabs } from "../../components/staff/PagedTable";
 import StatusBadge from "../../components/domain/StatusBadge";
@@ -27,7 +29,9 @@ const COLUMNS = [
 
 // Nhân viên bảo hiểm: hợp đồng của công ty mình (backend tự lọc theo công ty)
 export default function PolicyListPage() {
-  const list = usePolicyList({ status: "all", sort: "newest" });
+  const [url] = useSearchParams();                 // mở từ ô tìm kiếm ở thanh trên: ?q=
+  const list = usePolicyList({ status: "all", sort: "newest", q: url.get("q") ?? "" });
+  useEffect(() => { if (url.get("q")) list.setFilter({ status: "all", q: url.get("q") }); }, [url]);
   const p = list.params;
   return (
     <>

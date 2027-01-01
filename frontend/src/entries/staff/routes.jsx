@@ -5,6 +5,7 @@ import { useAuth } from "../../auth/AuthContext";
 import { ROLES, homePath } from "../../constants/roles";
 import LoginPage from "../../pages/auth/LoginPage";
 import ChangePasswordPage from "../../pages/account/ChangePasswordPage";
+import AccountPage from "../../pages/account/AccountPage";
 import RequestQueuePage from "../../pages/registrar/RequestQueuePage";
 import RequestReviewPage from "../../pages/registrar/RequestReviewPage";
 import VehicleSearchPage from "../../pages/registrar/VehicleSearchPage";
@@ -55,7 +56,10 @@ export default function StaffRoutes() {
       <Route path="/" element={<PortalHome />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route element={<StaffLayout />}><Route path="/account/password" element={<ChangePasswordPage />} /></Route>
+        <Route element={<StaffLayout />}>
+          <Route path="/account" element={<AccountPage />} />
+          <Route path="/account/password" element={<ChangePasswordPage />} />
+        </Route>
       </Route>
 
       {STAFF_PORTALS.map(({ role, base, pages }) => (
