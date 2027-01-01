@@ -29,7 +29,7 @@ npm run dev:staff              # web quản lý: http://localhost:3001
 | `VITE_API_URL`   | Địa chỉ backend, ví dụ `http://localhost:8000/api`                                          |
 | `VITE_USE_MOCK`  | `true`: dùng dữ liệu giả, chỉ cho cổng chủ xe, không cần backend. `false`: gọi backend thật |
 | `VITE_OWNER_URL` | Địa chỉ web chủ xe, dùng cho liên kết ở trang đăng nhập của web quản lý                     |
-| `VITE_STAFF_URL` | Địa chỉ web quản lý, dùng cho liên kết ở trang đăng nhập của web chủ xe                     |
+| `VITE_STAFF_URL` | Địa chỉ web quản lý khi triển khai; không hiển thị liên kết từ cổng chủ xe để tránh công khai cổng quản lý |
 
 Cổng quản lý luôn gọi backend thật, không có dữ liệu giả.
 

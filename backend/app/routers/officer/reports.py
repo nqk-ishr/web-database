@@ -5,6 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends
 
 from app.core.config import ADMIN, INSURANCE, REGISTRAR, VIOLATION
+from app.core.pagination import PageParams
 from app.core.security import need
 from app.services import report as svc
 
@@ -18,8 +19,8 @@ def report_violations(from_date: Optional[dt.date] = None, to_date: Optional[dt.
 
 
 @router.get("/reports/unpaid-fines")
-def report_unpaid(u=Depends(need(VIOLATION, ADMIN))):
-    return svc.unpaid_fines_report()
+def report_unpaid(pg: PageParams = Depends(), u=Depends(need(VIOLATION, ADMIN))):
+    return svc.unpaid_fines_report(pg)
 
 
 @router.get("/reports/insurance")

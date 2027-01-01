@@ -1,4 +1,5 @@
-// Bảng số liệu báo cáo; cột có `bar` vẽ thêm thanh tỷ lệ so với giá trị lớn nhất của cột đó.
+// Bảng số liệu báo cáo; cột có `bar` vẽ thêm thanh tỷ lệ so với giá trị lớn nhất của cột đó
+// (hoặc so với `max` của cột, dùng khi `rows` chỉ là một trang). `footer`: nội dung dưới bảng.
 //   <ReportTable title="Theo tháng" rows={rows} rowKey="month"
 //                columns={[{ key: "month", header: "Tháng" }, { key: "total", header: "Tổng", format: money, bar: true }]} />
 export default function ReportTable({
@@ -9,6 +10,7 @@ export default function ReportTable({
   rowKey,
   limit,
   empty = "Chưa có số liệu.",
+  footer,
 }) {
   // `limit`: chỉ vẽ N dòng đầu (báo cáo đã sắp sẵn), tránh vẽ hàng chục nghìn dòng làm trình duyệt đơ
   const shown = limit && rows.length > limit ? rows.slice(0, limit) : rows;
@@ -17,7 +19,7 @@ export default function ReportTable({
       .filter((c) => c.bar)
       .map((c) => [
         c.key,
-        Math.max(0, ...shown.map((r) => Number(r[c.key]) || 0)),
+        c.max ?? Math.max(0, ...shown.map((r) => Number(r[c.key]) || 0)),
       ]),
   );
   return (
@@ -77,6 +79,7 @@ export default function ReportTable({
           </tbody>
         </table>
       )}
+      {footer}
     </section>
   );
 }

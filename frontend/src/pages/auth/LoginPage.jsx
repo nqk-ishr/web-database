@@ -5,16 +5,13 @@ import { homePath, PORTAL_TITLES } from "../../constants/roles";
 import { Field } from "../../components/ui/Field";
 import { errorMessage } from "../../utils/errors";
 
-// Địa chỉ cổng còn lại (đặt trong .env, có thể để trống: khi đó không hiện liên kết)
-const OTHER_URL = { owner: import.meta.env.VITE_STAFF_URL, staff: import.meta.env.VITE_OWNER_URL };
-
 export default function LoginPage() {
   const { user, login, portal } = useAuth();
   const loc = useLocation();
   const [f, setF] = useState({ username: loc.state?.username ?? "", password: "" });
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
-  const otherUrl = OTHER_URL[portal];
+  const ownerUrl = import.meta.env.VITE_OWNER_URL;
 
   // Đã đăng nhập (kể cả ngay sau khi submit thành công): về trang đang định vào, hoặc trang chủ của vai trò
   if (user) return <Navigate to={loc.state?.from?.pathname ?? homePath(user.role)} replace />;
@@ -39,9 +36,9 @@ export default function LoginPage() {
         <button className="btn" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</button>
       </form>
       {portal === "owner" && <p className="muted">Chủ xe chưa có tài khoản? <Link to="/register">Đăng ký</Link></p>}
-      {otherUrl && (
+      {portal === "staff" && ownerUrl && (
         <p className="muted">
-          {portal === "owner" ? "Bạn là cán bộ?" : "Bạn là chủ xe?"} <a href={otherUrl}>Sang {PORTAL_TITLES[portal === "owner" ? "staff" : "owner"].toLowerCase()}</a>
+          Bạn là chủ xe? <a href={ownerUrl}>Sang cổng chủ xe</a>
         </p>
       )}
     </main>

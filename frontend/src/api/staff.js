@@ -52,6 +52,8 @@ export const payClaim = (id) => post(`/claims/${id}/pay`);
 // ---------- báo cáo ----------
 export const getViolationReport = (p) => get("/reports/violations", p);
 export const getUnpaidFinesReport = () => get("/reports/unpaid-fines");
+// Một trang: p = { page, size } (size tối đa 100)
+export const getUnpaidFinesPage = (p) => get("/reports/unpaid-fines", p);
 export const getInsuranceReport = () => get("/reports/insurance");
 
 // ---------- quản trị ----------
