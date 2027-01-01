@@ -17,6 +17,12 @@ def buy_policy(b, u):
     if b.start_date < dt.date.today():
         raise HTTPException(400, "Ngày bắt đầu không được ở quá khứ")
     with tx() as cur:
+        # FOR SHARE: quản trị không đổi được gói trong lúc đang tạo hợp đồng cho gói đó
+        prod = q1(cur, """SELECT p.is_active AND i.is_active AS usable
+                          FROM insurance_products p JOIN insurers i USING (insurer_id)
+                          WHERE p.product_id = %s FOR SHARE OF p""", (b.product_id,))
+        if prod and not prod["usable"]:
+            raise HTTPException(400, "Gói bảo hiểm đã ngừng bán")
         return q1(cur, """INSERT INTO insurance_policies (vehicle_id, product_id, buyer_id, start_date)
                           VALUES (%s, %s, %s, %s)
                           RETURNING policy_id, status, start_date, end_date, premium""",

@@ -100,12 +100,64 @@ def test_violation_report_shape_and_filter(client, officer):
     assert client.get("/api/reports/violations?from_date=khong-phai-ngay", headers=officer).status_code == 422
 
 
+def _unpaid(client, headers, **params):
+    r = client.get("/api/reports/unpaid-fines", params=params, headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _all_unpaid(client, headers, size=100):
+    """Đọc hết báo cáo bằng cách lật từng trang."""
+    first = _unpaid(client, headers, page=1, size=size)
+    rows = list(first["items"])
+    for page in range(2, first["pages"] + 1):
+        rows += _unpaid(client, headers, page=page, size=size)["items"]
+    return rows
+
+
 def test_unpaid_report_includes_new_debt(client, officer, owner, make_vehicle, make_violation):
     v = make_vehicle(owner)
     make_violation(v, owner, stage="notified")
-    rows = client.get("/api/reports/unpaid-fines", headers=officer).json()
-    mine = [r for r in rows if r["plate_number"] == v["plate"]]
+    mine = [r for r in _all_unpaid(client, officer) if r["plate_number"] == v["plate"]]
     assert len(mine) == 1 and mine[0]["violations"] == 1 and mine[0]["total_fine"] > 0 and mine[0]["overdue_violations"] == 0
+
+
+def test_unpaid_report_pagination(client, officer, owner, make_vehicle, make_violation):
+    for _ in range(3):          # cùng mức phạt => kiểm tra thứ tự ổn định khi bằng tiền
+        make_violation(make_vehicle(owner), owner, stage="notified")
+    full = _all_unpaid(client, officer)
+    assert len(full) >= 3
+
+    first = _unpaid(client, officer, page=1, size=2)
+    assert set(first) == {"items", "total", "page", "size", "pages"}
+    assert (first["total"], first["page"], first["size"]) == (len(full), 1, 2)
+    assert first["pages"] == -(-len(full) // 2)
+    assert first["items"] + _unpaid(client, officer, page=2, size=2)["items"] == full[:4]
+
+    every = []
+    for page in range(1, first["pages"] + 1):
+        every += _unpaid(client, officer, page=page, size=2)["items"]
+    assert every == full                                          # đủ, không trùng, đúng thứ tự
+    assert _unpaid(client, officer, page=first["pages"] + 1, size=2)["items"] == []
+
+
+def test_unpaid_report_pagination_defaults(client, officer):
+    plain = _unpaid(client, officer)                       # không tham số: trang 1, 20 dòng, KHÔNG phải mảng toàn bộ
+    assert set(plain) == {"items", "total", "page", "size", "pages"} and (plain["page"], plain["size"]) == (1, 20)
+    assert len(plain["items"]) <= 20
+    only_page, only_size = _unpaid(client, officer, page=1), _unpaid(client, officer, size=1)
+    assert only_page["size"] == 20 and len(only_page["items"]) <= 20
+    assert only_size["page"] == 1 and len(only_size["items"]) == 1
+
+
+@pytest.mark.parametrize("qs", ["page=0", "size=0", "size=101", "page=abc"])
+def test_unpaid_report_invalid_paging_is_422(client, officer, qs):
+    assert client.get(f"/api/reports/unpaid-fines?{qs}", headers=officer).status_code == 422
+
+
+def test_unpaid_report_paging_keeps_roles(client, owner, registrar):
+    for h in (owner, registrar):
+        assert client.get("/api/reports/unpaid-fines?page=1", headers=h).status_code == 403
 
 
 def test_insurance_report_is_scoped_by_insurer(client, login):

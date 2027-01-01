@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useUnpaidFinesReport, useViolationReport } from "../../hooks/useStaff";
+import { useEffect, useState } from "react";
+import { useViolationReport } from "../../hooks/useStaff";
+import { useUnpaidFinesPage } from "../../hooks/useUnpaidFinesPage";
 import ReportTable from "../../components/staff/ReportTable";
 import { PageHeader } from "../../components/ui/Field";
 import { DateRange, FilterBar } from "../../components/ui/Filters";
@@ -8,13 +9,46 @@ import { VIOLATION_STATUS } from "../../constants/status";
 import { money } from "../../utils/format";
 import { clean } from "../../utils/params";
 
+const UNPAID_PAGE_SIZE = 100;
+
 const count = (n) => new Intl.NumberFormat("vi-VN").format(n ?? 0);
+
+function Pager({ page, pages, busy, onPage }) {
+  if (pages <= 1) return null;
+  const button = (label, target) => (
+    <button
+      className="btn btn2 sm"
+      type="button"
+      disabled={busy || target < 1 || target > pages || target === page}
+      onClick={() => onPage(target)}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <nav aria-label="Phân trang" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 12 }}>
+      {button("Trang đầu", 1)}
+      {button("Trước", page - 1)}
+      <span className="muted" aria-live="polite">
+        {busy ? "Đang tải…" : `Trang ${count(page)} / ${count(pages)}`}
+      </span>
+      {button("Sau", page + 1)}
+      {button("Trang cuối", pages)}
+    </nav>
+  );
+}
 
 // Báo cáo 1: vi phạm và tiền phạt theo loại lỗi / tháng / trạng thái. Báo cáo 2: xe và chủ xe còn phạt chưa nộp.
 export default function ViolationReportPage({ embedded = false }) {
   const [range, setRange] = useState({ from_date: "", to_date: "" });
   const report = useViolationReport(clean(range));
-  const unpaid = useUnpaidFinesReport();
+  const [page, setPage] = useState(1);
+  const unpaid = useUnpaidFinesPage(page, UNPAID_PAGE_SIZE);
+  // số trang có thể giảm sau khi người khác nộp phạt: quay về trang cuối còn dữ liệu
+  const pages = unpaid.data?.pages ?? 0;
+  useEffect(() => {
+    if (!unpaid.isFetching && pages > 0 && page > pages) setPage(pages);
+  }, [unpaid.isFetching, pages, page]);
   const r = report.data;
   const sumCols = (first) => [
     first,
@@ -86,9 +120,16 @@ export default function ViolationReportPage({ embedded = false }) {
       ) : (
         <ReportTable
           title="Xe và chủ xe còn phạt chưa nộp"
-          note="Vi phạm Đã xác minh hoặc Đã thông báo; phạt trễ tính đến hôm nay."
-          rows={unpaid.data}
-          limit={100}
+          note={`Vi phạm Đã xác minh hoặc Đã thông báo; phạt trễ tính đến hôm nay. Tổng ${count(unpaid.data.total)} dòng.`}
+          rows={unpaid.data.items}
+          footer={
+            <Pager
+              page={unpaid.data.page}
+              pages={unpaid.data.pages}
+              busy={unpaid.isFetching}
+              onPage={setPage}
+            />
+          }
           columns={[
             { key: "plate_number", header: "Biển số" },
             { key: "owner", header: "Chủ xe chịu phạt" },
@@ -110,6 +151,7 @@ export default function ViolationReportPage({ embedded = false }) {
               header: "Tiền phạt",
               format: money,
               bar: true,
+              max: unpaid.data.max_total_fine,
             },
             { key: "late_fee", header: "Phạt trễ", num: true, format: money },
           ]}

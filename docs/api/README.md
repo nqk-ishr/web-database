@@ -1,6 +1,6 @@
 # Mô tả API
 
-Backend FastAPI, 75 API. Bản tương tác (Swagger): `/api/docs`; bản OpenAPI: `/api/openapi.json`. Chạy cục bộ thì mở http://localhost:8000/api/docs.
+Backend FastAPI, 89 API. Bản tương tác (Swagger): `/api/docs`; bản OpenAPI: `/api/openapi.json`. Chạy cục bộ thì mở http://localhost:8000/api/docs.
 
 ## Quy ước chung
 
@@ -107,7 +107,7 @@ Trạng thái: `recorded` → `verified` → `notified` → `paid`. Từ `record
 
 | API | Vai trò | Dữ liệu vào | Dữ liệu ra | Lỗi riêng |
 |---|---|---|---|---|
-| `POST /violations` | VP | `plate_number`, `violation_type_id`, `camera_id`, `occurred_at` | 201: `violation_id`, `vehicle_id`, `liable_owner_id`, `status` | 400 loại lỗi hoặc camera không tồn tại |
+| `POST /violations` | VP | `plate_number`, `violation_type_id`, `camera_id`, `occurred_at` | 201: `violation_id`, `vehicle_id`, `liable_owner_id`, `status` | 400 loại lỗi hoặc camera không tồn tại, loại lỗi đã ngừng dùng |
 | `GET /violations` | VP, QT | `status?` (mặc định `recorded`, `all` là tất cả), `violation_type_id?`, `camera_id?`, `plate?`, `overdue?`, `unmatched?`, `from_date?`, `to_date?`, `sort?`, phân trang | Trang vi phạm | 400 `from_date` sau `to_date` |
 | `GET /violations/mine` | CX | | Vi phạm mình phải chịu, kèm `vehicle_id`, `is_overdue`, `late_fee` | |
 | `GET /me/violations` | CX | | Như trên, tên trường theo CSDL (`plate_number_captured`, `description`) | |
@@ -126,7 +126,7 @@ Trạng thái: `pending_payment` → `active` hoặc `cancelled`. Hết hạn đ
 | API | Vai trò | Dữ liệu vào | Dữ liệu ra | Lỗi riêng |
 |---|---|---|---|---|
 | `GET /insurance/products` | CX | `vehicle_id` | Gói hợp với loại xe: `product_id`, `insurer`, `name`, `premium`, `term_months`, `liability_limit`, `includes_theft` | |
-| `POST /policies` | CX | `vehicle_id`, `product_id`, `start_date` | 201: `policy_id`, `status`, `start_date`, `end_date`, `premium` | 400 ngày bắt đầu ở quá khứ; 409 không phải chủ xe, gói sai loại xe, đã có hợp đồng chờ thanh toán |
+| `POST /policies` | CX | `vehicle_id`, `product_id`, `start_date` | 201: `policy_id`, `status`, `start_date`, `end_date`, `premium` | 400 ngày bắt đầu ở quá khứ, gói hoặc công ty đã ngừng; 409 không phải chủ xe, gói sai loại xe, đã có hợp đồng chờ thanh toán |
 | `GET /me/policies` | CX | | Hợp đồng mình đã mua, kèm `is_expired` | |
 | `GET /policies` | BH, QT | `status?` (mặc định `all`; `pending_payment`, `active`, `expired`, `cancelled`), `q?`, `sort?`, phân trang | Trang hợp đồng | |
 | `GET /policies/{pid}` | CX, BH, QT | | Chi tiết hợp đồng, `payments`, `claims` | 404 |
@@ -168,7 +168,7 @@ Nhận PDF, JPG, PNG; tối đa 5 MB mỗi tệp, 10 tệp mỗi hồ sơ hoặc
 | API | Vai trò | Dữ liệu vào | Dữ liệu ra | Lỗi riêng |
 |---|---|---|---|---|
 | `GET /reports/violations` | VP, QT | `from_date?`, `to_date?` | `by_type`, `by_month`, `by_status`: số vi phạm, tổng tiền phạt | |
-| `GET /reports/unpaid-fines` | VP, QT | | Danh sách xe còn nợ phạt: `plate_number`, `owner`, `violations`, `total_fine`, `overdue_violations`, `late_fee` | |
+| `GET /reports/unpaid-fines` | VP, QT | phân trang | Trang xe còn nợ phạt, tiền phạt giảm dần: `plate_number`, `owner`, `violations`, `total_fine`, `overdue_violations`, `late_fee` | |
 | `GET /reports/insurance` | BH, QT | | `expiring_30_days`, `premium_by_month`, `payout_by_month`, `by_vehicle_type` | |
 | `GET /reports/vehicle-overview` | ĐK, QT | | `by_status`, `totals`: số xe theo trạng thái và bảo hiểm, nợ phạt (đọc từ view `v_vehicle_overview`) | |
 
@@ -187,7 +187,30 @@ Nhận PDF, JPG, PNG; tối đa 5 MB mỗi tệp, 10 tệp mỗi hồ sơ hoặc
 | `POST /admin/users/{uid}/reset-password` | QT | `new_password?` | `user_id`, kèm `temporary_password` nếu không gửi `new_password` | 404 |
 | `GET /admin/audit-log` | QT | `actor_id?`, `action?`, `entity_type?`, `entity_id?`, `from_date?`, `to_date?`, phân trang | Trang nhật ký, mới nhất trước | 400 `from_date` sau `to_date` |
 
-## 11. Hệ thống
+## 11. Quản lý danh mục
+
+Không có API xóa: loại lỗi, công ty và gói bảo hiểm ngừng dùng bằng `is_active` = `false`. Các API `GET` ở đây trả cả mục đã ngừng dùng, không phân trang. `PATCH` chỉ đổi trường được gửi. Mỗi thao tác thêm, sửa ghi một dòng vào `audit_log`. So trùng không phân biệt hoa thường.
+
+`code` chỉ gồm chữ không dấu, số, `.`, `_`, `-`. Danh sách công ty bảo hiểm: `GET /admin/insurers` ở mục 10.
+
+| API | Vai trò | Dữ liệu vào | Dữ liệu ra | Lỗi riêng |
+|---|---|---|---|---|
+| `GET /admin/vehicle-types` | QT | | Danh sách `vehicle_type_id`, `name`, `usage_purpose` | |
+| `POST /admin/vehicle-types` | QT | `name`, `usage_purpose` | 201: loại xe | 409 trùng cả tên và công năng |
+| `PATCH /admin/vehicle-types/{tid}` | QT | `name?`, `usage_purpose?` | Loại xe sau khi sửa | 400 không có trường nào; 404; 409 trùng |
+| `GET /admin/violation-types` | QT | | Danh sách `violation_type_id`, `code`, `description`, `min_fine`, `max_fine`, `is_active` | |
+| `POST /admin/violation-types` | QT | `code`, `description`, `min_fine`, `max_fine` | 201: loại lỗi | 409 trùng mã; 422 `min_fine` lớn hơn `max_fine` |
+| `PATCH /admin/violation-types/{tid}` | QT | `code?`, `description?`, `min_fine?`, `max_fine?`, `is_active?` | Loại lỗi sau khi sửa | 400 không có trường nào; 404; 409 trùng mã, đổi mã `NO_COMPULSORY_INSURANCE`, khung mới không chứa mức phạt của vi phạm đã thông báo; 422 |
+| `GET /admin/cameras` | QT | | Danh sách `camera_id`, `code`, `location_name` | |
+| `POST /admin/cameras` | QT | `code`, `location_name` | 201: camera | 409 trùng mã |
+| `PATCH /admin/cameras/{cid}` | QT | `code?`, `location_name?` | Camera sau khi sửa | 400 không có trường nào; 404; 409 trùng mã |
+| `POST /admin/insurers` | QT | `code`, `name` | 201: công ty bảo hiểm | 409 trùng mã hoặc tên |
+| `PATCH /admin/insurers/{iid}` | QT | `code?`, `name?`, `is_active?` | Công ty sau khi sửa | 400 không có trường nào; 404; 409 trùng mã hoặc tên |
+| `GET /admin/insurance-products` | QT | | Danh sách gói kèm `insurer`, `vehicle_type`, `usage_purpose`, `has_policies` | |
+| `POST /admin/insurance-products` | QT | `insurer_id`, `vehicle_type_id`, `name`, `premium`, `term_months` (1–36), `liability_limit`, `includes_theft?` | 201: gói bảo hiểm | 400 công ty không tồn tại hoặc đã ngừng, loại xe không tồn tại; 409 công ty đã có gói cùng tên cho loại xe này |
+| `PATCH /admin/insurance-products/{pid}` | QT | Các trường của `POST`, đều không bắt buộc, và `is_active?` | Gói sau khi sửa; giá mới chỉ áp dụng cho hợp đồng mua sau | 400 không có trường nào, công ty hoặc loại xe không hợp lệ; 404; 409 trùng, đổi công ty hoặc loại xe khi gói đã có hợp đồng |
+
+## 12. Hệ thống
 
 | API | Vai trò | Dữ liệu vào | Dữ liệu ra | Lỗi riêng |
 |---|---|---|---|---|

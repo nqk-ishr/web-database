@@ -20,6 +20,7 @@ client = TestClient(app)
     ("get", "/api/search?q=30A"), ("get", "/api/admin/roles"), ("get", "/api/admin/insurers"), ("get", "/api/admin/audit-log"),
     ("get", "/api/requests/1/attachments"), ("get", "/api/claims/1/attachments"), ("get", "/api/attachments/1"),
     ("delete", "/api/attachments/1"),
+    *[("get", f"/api/admin/{r}") for r in ("vehicle-types", "violation-types", "cameras", "insurance-products")],
 ])
 def test_requires_token(method, path):
     r = getattr(client, method)(path)
