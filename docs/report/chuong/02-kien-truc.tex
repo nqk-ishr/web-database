@@ -22,7 +22,9 @@ Giải thích đường đi của một yêu cầu, từ trình duyệt đến C
 \caption{Kiến trúc triển khai trên 3 VM}\label{fig:kien-truc}
 \end{figure}
 
-\canviet{mô tả kiến trúc và luồng xử lý}
+Hệ thống được triển khai như Hình~\ref{fig:kien-truc}. Khi người dùng đăng nhập, trình duyệt gửi yêu cầu đến VM1, VM1 chuyển tiếp sang VM2 để xác minh người dùng, VM2 tra cứu thông tin trong CSDL trên VM3.
+
+Frontend không kết nối trực tiếp tới PostgreSQL vì mã giao diện chạy trong trình duyệt, nếu kết nối thẳng thì mật khẩu CSDL sẽ bị lộ. Việc xác thực và kiểm tra quyền do backend trên VM2 đảm nhiệm, còn CSDL trên VM3 chỉ nhận kết nối từ VM2.
 
 \section{Công nghệ sử dụng}
 \begin{table}[H]
