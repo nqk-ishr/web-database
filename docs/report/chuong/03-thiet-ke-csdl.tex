@@ -1,21 +1,42 @@
 \chapter{Thiết kế cơ sở dữ liệu}
-\nguoiviet{Huế}{Khánh}
 
 \section{Mô hình dữ liệu}
+
 CSDL có 18 bảng: 16 bảng nghiệp vụ và danh mục, cùng hai bảng thêm sau bằng migration là \code{audit_log} và \code{attachments}. Hình~\ref{fig:erd} là ERD của schema đang chạy.
+Trung tâm của mô hình là ba thực thể \code{users}, \code{vehicles} và các bảng nghiệp vụ gắn quanh xe. Mỗi người dùng có một vai trò trong \code{roles}; chủ xe, cán bộ và quản trị dùng chung bảng \code{users}, riêng nhân viên bảo hiểm phải gắn với một công ty trong \code{insurers}.
+
+\subsection{Các quan hệ chính}
+\textbf{Sở hữu xe.} Một người có thể sở hữu nhiều xe, một xe có thể qua nhiều chủ. Bảng \code{ownership_history} biểu diễn quan hệ nhiều--nhiều này theo thời gian, mỗi dòng là một khoảng \code{[valid_from, valid_to)}; \code{valid_to} rỗng nghĩa là chủ hiện hành. Khi sang tên, hệ thống đóng khoảng cũ và mở khoảng mới, nên không mất lịch sử.
+
+\textbf{Hồ sơ.} \code{registration_requests} dùng chung cho đăng ký mới và sang tên, phân biệt bằng \code{request_type}. Xe chỉ được tạo khi hồ sơ đăng ký mới được duyệt, vì vậy trước đó \code{vehicle_id} để trống và thông tin xe nằm ở các cột khai báo \code{declared_*}.
+
+\textbf{Vi phạm.} Mỗi vi phạm thuộc một loại lỗi và do một camera ghi nhận. Biển số đọc được luôn được lưu, còn \code{vehicle_id} có thể trống nếu biển số không khớp xe nào. Một vi phạm có thể có nhiều giao dịch trong \code{payments} (kể cả thất bại) nhưng chỉ một giao dịch thành công.
+
+
+Người chịu phạt được lưu tại \code{liable_owner_id} là chủ xe \emph{tại thời điểm vi phạm}, không phải chủ hiện tại. Nhờ đó, xe sang tên sau này không làm chuyển trách nhiệm sang người mua, và truy vấn nợ phạt theo người không phải dò lại lịch sử sở hữu. Trigger đối chiếu giá trị này với \code{ownership_history} khi ghi vi phạm.
 
 \begin{landscape}
-\begin{figure}[p]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{erd.png}
 \caption{ERD của hệ thống}\label{fig:erd}
 \end{figure}
 \end{landscape}
 
-\begin{huongdan}
-Giải thích quan hệ quan trọng, không liệt kê lại từng cột. Nên nói về: \code{ownership_history} biểu diễn quan hệ nhiều--nhiều giữa người và xe theo thời gian; vì sao người chịu phạt được lưu trong \code{violations}; vì sao phí được chép vào hợp đồng. Nêu mức chuẩn hóa và chỗ cố ý lưu lặp.
-\end{huongdan}
-\canviet{giải thích mô hình và lý do thiết kế}
+\textbf{Bảo hiểm.} Công ty bảo hiểm cung cấp các gói (\code{insurance_products}) theo loại xe. Hợp đồng (\code{insurance_policies}) gắn với xe và gói, đồng thời ghi nhận người mua; giao dịch phí nằm ở \code{policy_payments}, yêu cầu bồi thường ở \code{insurance_claims}. Phí, hạn mức và quyền lợi mất cắp được chép từ gói vào hợp đồng lúc mua, vì gói có thể thay đổi về sau nhưng điều khoản đã bán phải giữ nguyên.
+
+\textbf{Lịch sử và tệp.} \code{vehicle_status_history} ghi các sự kiện của xe, có thể tham chiếu đến hồ sơ hoặc yêu cầu bồi thường liên quan. \code{attachments} thuộc đúng một hồ sơ hoặc một yêu cầu bồi thường và chỉ lưu thông tin về tệp, nội dung tệp nằm trên đĩa. \code{audit_log} ghi người thực hiện, thao tác, đối tượng và thời điểm.
+
+\subsection{Chuẩn hóa}
+Các bảng được thiết kế theo chuẩn 3NF: thông tin danh mục (vai trò, loại xe, loại lỗi, camera, công ty, gói) được tách riêng và tham chiếu bằng khóa ngoại. Một số chỗ cố ý lưu lặp hoặc lưu giá trị suy ra được:
+\begin{itemize}
+\item \code{violations.liable_owner_id}: suy được từ lịch sử sở hữu, lưu để cố định trách nhiệm.
+\item \code{premium}, \code{liability_limit}, \code{includes_theft}, \code{end_date} trong hợp đồng: giữ điều khoản tại lúc mua.
+\item \code{violations.fine_amount} và \code{payments.fine_amount}: giữ số tiền theo quyết định và theo giao dịch.
+\item \code{vehicles.status}: trạng thái hiện tại, để không phải suy từ lịch sử mỗi lần đọc.
+\item \code{payments.total_amount}: cột sinh tự động từ tiền phạt và phí nộp trễ, nên không thể lệch.
+\end{itemize}
+Ngược lại, ``quá hạn'' nộp phạt và ``hết hạn'' bảo hiểm không được lưu mà suy ra từ \code{due_date} và \code{end_date}.
 
 \begin{table}[H]
 \caption{Các nhóm bảng}
@@ -36,9 +57,6 @@ Hệ thống & \code{audit_log} \\
 Mô tả từng trường: \minhchung{docs/erd/data-dictionary.md}.
 
 \section{Quy tắc nghiệp vụ và nơi bảo vệ}
-\begin{huongdan}
-Cột ``Lý do'' là phần được chấm: vì sao đặt ở CSDL mà không chỉ kiểm tra ở Backend. Thêm hoặc bớt dòng nếu cần.
-\end{huongdan}
 {\small
 \begin{longtable}{L{4.2cm} L{2.2cm} L{4.9cm} L{2.9cm}}
 \caption{Quy tắc quan trọng và ràng buộc tương ứng}\\
@@ -52,24 +70,81 @@ Quy tắc & Loại & Tên trong CSDL & Lý do \\
 \endhead
 \bottomrule
 \endfoot
-Mỗi xe chỉ có một chủ hiện hành & UNIQUE bán phần & \code{uq_ownership_one_current} & \canviet{lý do} \\
-Các khoảng sở hữu của một xe không chồng nhau & EXCLUDE & \code{ex_ownership_no_overlap} & \canviet{lý do} \\
-Mỗi xe tối đa một hồ sơ đang mở & UNIQUE bán phần & \code{uq_req_one_open_per_vehicle} & \canviet{lý do} \\
-Còn nợ phạt hoặc xe bị báo mất thì không sang tên & Trigger & \code{trg_requests_before_insert}, \code{trg_requests_before_approve} & \canviet{lý do} \\
-Mỗi vi phạm chỉ nộp phạt thành công một lần & UNIQUE bán phần & \code{uq_payment_one_success} & \canviet{lý do} \\
-Người chịu phạt là chủ xe lúc vi phạm; mức phạt nằm trong khung & Trigger & \code{trg_violations_checks} & \canviet{lý do} \\
-Hợp đồng hiệu lực của một xe không chồng nhau & EXCLUDE & \code{ex_policy_no_overlap} & \canviet{lý do} \\
-Tổng bồi thường không vượt hạn mức & Trigger & \code{trg_claims_before_update} & \canviet{lý do} \\
-Trạng thái chỉ đổi theo đường cho phép & Trigger & \code{trg_vehicles_transitions} và các trigger cùng loại & \canviet{lý do} \\
+Mỗi xe chỉ có một chủ hiện hành & UNIQUE bán phần & \code{uq_ownership_one_current} & Chặn hai chủ cùng lúc kể cả khi có hai giao tác đồng thời; hỗ trợ tra chủ hiện hành \\
+Các khoảng sở hữu của một xe không chồng nhau & EXCLUDE & \code{ex_ownership_no_overlap} & Giữ lịch sử nhất quán để xác định đúng chủ tại mọi thời điểm \\
+Mỗi xe tối đa một hồ sơ đang mở & UNIQUE bán phần & \code{uq_req_one_open_per_vehicle} & Tránh hai yêu cầu xử lý song song trên một xe \\
+Còn nợ phạt hoặc xe bị báo mất thì không sang tên & Trigger & \code{trg_requests_before_insert}, \code{trg_requests_before_approve} & Phải đọc bảng khác; kiểm tra lại lúc duyệt vì tình trạng có thể đổi khi hồ sơ chờ \\
+Mỗi vi phạm chỉ nộp phạt thành công một lần & UNIQUE bán phần & \code{uq_payment_one_success} & Chống nộp hai lần khi bấm lặp hoặc gửi yêu cầu đồng thời \\
+Người chịu phạt là chủ xe lúc vi phạm; mức phạt nằm trong khung & Trigger & \code{trg_violations_checks} & Quy tắc liên bảng, \code{CHECK} không làm được; đúng cho mọi nguồn ghi \\
+Hợp đồng hiệu lực của một xe không chồng nhau & EXCLUDE & \code{ex_policy_no_overlap} & Xe không bị trùng bảo hiểm dù hai hợp đồng được kích hoạt cùng lúc \\
+Tổng bồi thường không vượt hạn mức & Trigger & \code{trg_claims_before_update} & Khóa dòng hợp đồng nên hai người duyệt đồng thời không làm vượt mức \\
+Trạng thái chỉ đổi theo đường cho phép & Trigger & \code{trg_vehicles_transitions} và các trigger cùng loại & Không thể nhảy cóc hay quay ngược trạng thái, dù Backend có lỗi \\
 \end{longtable}}
 
 \section{Xử lý xóa và sửa}
-\begin{huongdan}
-Nêu khóa ngoại dùng cách nào khi xóa dòng cha (xem \code{ON DELETE} trong \code{database/schema.sql}), và vì sao khóa tài khoản bằng \code{is_active} thay vì xóa.
-\end{huongdan}
-\canviet{cách xử lý xóa, sửa}
+\subsection{Xóa}
+Các khóa ngoại không khai báo \texttt{ON DELETE}, nên PostgreSQL áp dụng mặc định \texttt{NO ACTION}: không xóa được dòng cha khi còn dòng con tham chiếu. Hệ thống không xóa dây chuyền, vì hồ sơ, vi phạm, giao dịch và hợp đồng là dữ liệu cần lưu để đối chiếu.
+
+Thay cho việc xóa:
+\begin{itemize}
+\item Tài khoản được khóa bằng \texttt{is\_active = FALSE}. Người dùng còn liên quan đến lịch sử sở hữu, vi phạm, giao dịch nên xóa sẽ bị khóa ngoại từ chối và làm mất dấu vết nếu cố gỡ.
+\item Công ty bảo hiểm, loại lỗi và gói bảo hiểm cũng có cờ \code{is_active} để ngừng sử dụng mà dữ liệu cũ vẫn còn.
+\item Nghiệp vụ bị hủy được chuyển sang trạng thái \code{cancelled}; xe bị thu hồi chuyển sang \code{revoked}.
+\end{itemize}
+
+\subsection{Sửa}
+\begin{itemize}
+\item Cột trạng thái của xe, hồ sơ, vi phạm, hợp đồng và yêu cầu bồi thường chỉ đổi theo đường chuyển đã định.
+\item Số tiền bồi thường đã duyệt không được sửa.
+\item Thay đổi phí hoặc khung phạt trong danh mục không tự làm đổi số tiền đã ghi ở hợp đồng và vi phạm.
+\item \code{updated_at} của hồ sơ, vi phạm và yêu cầu bồi thường được trigger cập nhật tự động.
+\end{itemize}
 
 \section{Kiểm tra ràng buộc}
 Nhóm thử 10 ràng buộc, mỗi ràng buộc một ca hợp lệ và một ca bị từ chối, tổng cộng 20 ca và cả 20 đều đúng mong đợi. Chi tiết: \minhchung{docs/evidence/03-constraints-tests.md}.
 
-\canviet{chọn 1--2 ca tiêu biểu, trích câu lệnh và thông báo lỗi}
+Hai ca tiêu biểu dưới đây chạy trên dữ liệu mẫu \code{seed.sql}.
+
+\textbf{Ca 1: nộp phạt hai lần.} Giao dịch thành công đầu tiên của vi phạm 2 được chấp nhận, giao dịch thứ hai bị chỉ mục duy nhất bán phần từ chối.
+{\small
+\begin{verbatim}
+INSERT INTO payments
+  (violation_id, paid_by, fine_amount, status, gateway_ref)
+SELECT violation_id, liable_owner_id, fine_amount, 'success', 'TEST-1'
+FROM violations WHERE violation_id = 2;   -- hợp lệ: INSERT 0 1
+
+-- chạy lại câu trên với gateway_ref = 'TEST-2'
+ERROR:  duplicate key value violates unique constraint
+        "uq_payment_one_success"
+DETAIL:  Key (violation_id)=(2) already exists.
+\end{verbatim}}
+
+\textbf{Ca 2: duyệt sang tên khi còn nợ phạt.} Xe 7 có hồ sơ sang tên đang chờ duyệt nhưng chủ xe còn vi phạm 3 chưa nộp.
+{\small
+\begin{verbatim}
+UPDATE registration_requests
+SET status = 'approved', reviewer_id = 1
+WHERE vehicle_id = 7 AND status = 'pending_approval';
+
+ERROR:  Chủ xe còn vi phạm chưa nộp phạt, không được sang tên
+\end{verbatim}}
+Ca này cho thấy cơ sở dữ liệu vẫn chặn được ở bước duyệt, dù hồ sơ đã được tiếp nhận.
+
+\section{Chỉ mục, view và migration}
+Ngoài khóa chính và ràng buộc duy nhất, schema có các chỉ mục cho khóa ngoại và truy vấn thường dùng. Hai chỉ mục hiệu năng được thêm cho \code{violations}: \code{ix_vio_vehicle_time} (lịch sử vi phạm theo xe) và \code{ix_vio_unpaid_vehicle} (chỉ mục bán phần cho vi phạm chưa nộp). Bảng~\ref{tab:explain} là kết quả đo trên bộ dữ liệu lớn (75.000 xe, 300.000 vi phạm).
+
+\begin{table}[H]
+\caption{Thời gian thực thi trước và sau khi thêm chỉ mục}\label{tab:explain}
+\small
+\begin{tabularx}{\textwidth}{Y r r}
+\toprule
+Truy vấn & Trước (ms) & Sau (ms) \\
+\midrule
+Q05: lịch sử vi phạm của một xe & 30,713 & 0,171 \\
+Q09: xe nợ phạt không có bảo hiểm & 167,454 & 79,491 \\
+Q11: báo cáo tình trạng xe qua view & quá 60.000 & 562,987 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+View \code{v_vehicle_overview} trả về mỗi xe một dòng, gồm chủ hiện hành, tình trạng bảo hiểm, vi phạm chưa nộp và số hồ sơ đang mở. Schema được quản lý bằng Alembic: \code{0001} tạo 16 bảng gốc, \code{0002} thêm \code{audit_log}, \code{0003} thêm \code{attachments}, \code{0004} tạo view và \code{0005} tạo hai chỉ mục hiệu năng.
