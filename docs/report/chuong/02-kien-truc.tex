@@ -32,11 +32,11 @@ Giải thích đường đi của một yêu cầu, từ trình duyệt đến C
 \toprule
 Thành phần & Công nghệ & Lý do chọn \\
 \midrule
-CSDL & PostgreSQL 16 & \canviet{lý do} \\
-Backend & Python 3.12, FastAPI, psycopg 3 & \canviet{lý do} \\
-Frontend & React 18, Vite & \canviet{lý do} \\
-Migration & Alembic & \canviet{lý do} \\
-Đóng gói, kiểm thử & Docker Compose, GitHub Actions & \canviet{lý do} \\
+CSDL & PostgreSQL 16 & Chỉ mục từng phần giúp tra cứu vi phạm chưa nộp phạt nhanh hơn; ràng buộc trên cột trạng thái từ chối giá trị không hợp lệ \\
+Backend & Python 3.12, FastAPI, psycopg 3 & FastAPI trả về lỗi kèm chi tiết khi dữ liệu gửi lên không hợp lệ; psycopg là cầu nối giữa mã Python và PostgreSQL \\
+Frontend & React 18, Vite & React cho phép hai web Chủ xe và Quản lý dùng chung thành phần giao diện; Vite chạy web để xem thử và đóng gói thành tệp tĩnh cho nginx phục vụ \\
+Migration & Alembic & Alembic lưu các thay đổi cấu trúc CSDL theo từng phiên bản, nhờ đó cập nhật được CSDL mà không làm mất dữ liệu \\
+Đóng gói, kiểm thử & Docker Compose, GitHub Actions & Docker Compose giúp dựng môi trường chạy giống nhau trên các máy; GitHub Actions tự động chạy kiểm thử và build thử khi có code mới \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -58,6 +58,20 @@ VM 3 & 192.168.64.134 & PostgreSQL 16 (5432), NFS lưu tệp (2049) & Chỉ VM 2
 \begin{huongdan}
 Cần trả lời: chặn cổng bằng cách nào; tệp tải lên nằm ở đâu; dữ liệu còn sau khi khởi động lại không. Chọn 2--3 ảnh trong \code{docs/evidence/issue-19}. Ghi kết quả dựng lại theo tài liệu: ai dựng, ngày nào, vướng ở đâu.
 \end{huongdan}
-\canviet{cách cấu hình mạng, lưu trữ và kết quả kiểm tra}
+Cổng 8000 trên VM2 chỉ cho VM1 truy cập, cổng 5432 trên VM3 chỉ cho VM2 truy cập. Việc chặn được thực hiện bằng các luật trong chuỗi \code{DOCKER-USER}. Khi thử kết nối, máy được phép thì kết nối được, máy không được phép thì thất bại.
+
+Dữ liệu CSDL và các tệp tải lên đều nằm trên VM3. VM2 truy cập các tệp này qua NFS, bằng cách gắn thư mục \code{/srv/uploads} của VM3 vào máy mình. Sau khi khởi động lại ba máy ảo, dữ liệu và tệp vẫn còn.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{11-port-5432-external-blocked.png}
+\caption{Máy cá nhân không kết nối được tới cổng 5432 của VM3}\label{fig:chan-cong}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{tep-sau-khoi-dong.png}
+\caption{Sau khi khởi động lại, tệp đính kèm vẫn còn trên hệ thống}\label{fig:sau-khoi-dong}
+\end{figure}
 
 Minh chứng: \minhchung{docs/evidence/08-three-vm.md}. Hướng dẫn dựng: \minhchung{deploy/DEPLOY.md}.
