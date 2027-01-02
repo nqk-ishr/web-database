@@ -37,6 +37,7 @@ export default function ViolationDetailPage() {
               {v.canPay && <><dt>Phạt trễ hạn</dt><dd>{money(v.late_fee)}</dd><dt>Cần nộp</dt><dd><b>{money(amountDue(v))}</b></dd></>}
             </dl>
           )}
+          {v.status === "verified" && <p className="muted">Chưa có thông báo xử phạt nên chưa nộp được.</p>}
           {v.canPay && <button className="btn" type="button" onClick={() => setPaying(true)}>Nộp phạt</button>}
         </section>
       </div>

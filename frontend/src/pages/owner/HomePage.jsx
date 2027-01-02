@@ -22,7 +22,7 @@ export default function HomePage() {
 
   // Xếp theo độ gấp: tiền phạt, bảo hiểm, rồi hồ sơ đang chờ
   const tasks = [
-    unpaid > 0 && { key: "fine", tone: "bad", title: `${unpaid} vi phạm chưa nộp phạt`, note: "Xe còn nợ phạt sẽ không sang tên được.", to: "/violations", action: "Xem và nộp phạt" },
+    unpaid > 0 && { key: "fine", tone: "bad", title: `${unpaid} vi phạm chưa hoàn tất`, note: "Xe còn nợ phạt sẽ không sang tên được.", to: "/violations", action: "Xem vi phạm" },
     ...data.filter((v) => v.status === "normal" && v.policy?.status === "active" && policyDaysLeft(v.policy) <= 30).map((v) => {
       const left = policyDaysLeft(v.policy);
       return { key: `ins${v.vehicle_id}`, tone: left < 0 ? "bad" : "warn", title: `Bảo hiểm xe ${v.plate_number} ${left < 0 ? "đã hết hạn" : `còn ${left} ngày`}`, to: `/insurance/buy?vehicle_id=${v.vehicle_id}`, action: "Gia hạn bảo hiểm" };

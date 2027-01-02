@@ -9,6 +9,7 @@ export const portalConfig = (portal) => defineConfig({
   root: portal,
   envDir: "..",                      // vẫn đọc .env.development / .env.production ở frontend/
   publicDir: "../public",
+  cacheDir: `../node_modules/.vite-${portal}`,      // chạy dev:owner và dev:staff cùng lúc không ghi đè cache của nhau
   plugins: [react()],
   server: { host: true, port: DEV_PORTS[portal], strictPort: true, fs: { allow: [".."] } },
   preview: { port: DEV_PORTS[portal], strictPort: true },

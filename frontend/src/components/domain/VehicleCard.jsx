@@ -14,8 +14,8 @@ export default function VehicleCard({ v }) {
       </div>
       <p className="muted">{v.vehicle_type}, sản xuất {v.manufacture_year}</p>
       {normal && (v.unpaid_violations > 0
-        ? <p><Link className="bad-text" to={`/violations?vehicle_id=${v.vehicle_id}`}>{v.unpaid_violations} vi phạm chưa nộp</Link></p>
-        : <p>Không có vi phạm chưa nộp</p>)}
+        ? <p><Link className="bad-text" to={`/violations?vehicle_id=${v.vehicle_id}`}>{v.unpaid_violations} vi phạm chưa hoàn tất</Link></p>
+        : <p>Không có vi phạm chưa hoàn tất</p>)}
       {v.status === "stolen" && <p>Xe đã được ghi nhận mất cắp. Chờ cơ quan đăng ký xử lý.</p>}
       {v.status === "revoked" && <p>Đăng ký xe đã bị thu hồi.</p>}
       <PolicyLine policy={v.policy} />
