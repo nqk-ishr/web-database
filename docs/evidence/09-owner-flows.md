@@ -8,13 +8,13 @@ Môi trường chạy thử ngày 02/01/2027: PostgreSQL 16, backend uvicorn, we
 |---|---|---|---|---|
 | 1 | `bao.truong`: Đăng ký xe mới, điền số khung, số máy, năm | Form nhận đủ dữ liệu | Đạt |  |
 | 2 | Bấm "Gửi hồ sơ" | Mở trang hồ sơ, chờ cán bộ duyệt | Đạt | `01-ho-so-dang-ky-da-gui` |
-| 3 | `canbo_dk01`: Duyệt, cấp biển 51K-999.01 | Hồ sơ được duyệt | Đạt |  |
-| 4 | `bao.truong`: tải lại hồ sơ | Trạng thái đã duyệt, có biển số | Đạt | `02-ho-so-dang-ky-da-duyet` |
-| 5 | Sang tên xe 51K-999.01, CCCD 079076055555, tích xác nhận | Hiện đúng tên người nhận | Đạt |  |
+| 3 | `canbo_dk01`: Duyệt, cấp biển 51K-123.45 | Hồ sơ được duyệt | Đạt |  |
+| 4 | `canbo_dk01`: xem hồ sơ sau khi duyệt | Trạng thái đã duyệt, có biển số | Đạt | `02-ho-so-dang-ky-da-duyet` |
+| 5 | `bao.truong`: Sang tên xe 51K-123.45, CCCD 079076055555, tích xác nhận | Hiện đúng tên người nhận | Đạt |  |
 | 6 | Gửi hồ sơ sang tên | Chờ bên mua xác nhận | Đạt |  |
-| 7 | `kim.dinh`: Xác nhận nhận xe | Có hộp thoại xác nhận | Đạt | `03-ben-nhan-xac-nhan` |
+| 7 | `kim.dinh`: Xác nhận nhận xe | Hồ sơ chuyển sang chờ cán bộ duyệt | Đạt | `03-ben-nhan-xac-nhan` |
 | 8 | `canbo_dk01`: Duyệt sang tên | Hồ sơ được duyệt | Đạt |  |
-| 9 | `kim.dinh`: mở Xe của tôi | Xe 51K-999.01 thuộc bên mua | Đạt | `04-xe-ve-chu-moi` |
+| 9 | `kim.dinh`: mở trang xe 51K-123.45 | Chủ hiện hành là bên mua | Đạt | `04-xe-ve-chu-moi` |
 
 ![01-ho-so-dang-ky-da-gui](img/owner-flows/01-ho-so-dang-ky-da-gui.png)
 
@@ -43,10 +43,10 @@ Môi trường chạy thử ngày 02/01/2027: PostgreSQL 16, backend uvicorn, we
 
 | Bước | Thao tác | Kết quả mong đợi | Kết quả thực tế | Ảnh |
 |---|---|---|---|---|
-| 1 | `kim.dinh`: Mua bảo hiểm cho 51K-999.01, chọn gói | Hiện phí và thời hạn | Đạt |  |
+| 1 | `kim.dinh`: Mua bảo hiểm cho 51K-567.89, chọn gói | Hiện phí và thời hạn | Đạt |  |
 | 2 | Tạo hợp đồng | Chờ thanh toán | Đạt |  |
 | 3 | Thanh toán phí | Hợp đồng có hiệu lực | Đạt | `08-hop-dong-hieu-luc` |
-| 4 | Gửi yêu cầu bồi thường, điền sự việc (thời điểm sau lúc duyệt sang tên) | Form nhận dữ liệu | Đạt |  |
+| 4 | `bao.truong`: Gửi yêu cầu bồi thường cho xe 59X3-123.45, điền sự việc | Form nhận dữ liệu | Đạt |  |
 | 5 | Gửi yêu cầu | Mở trang yêu cầu vừa tạo | Đạt | `09-yeu-cau-boi-thuong-da-gui` |
 
 ![08-hop-dong-hieu-luc](img/owner-flows/08-hop-dong-hieu-luc.png)
