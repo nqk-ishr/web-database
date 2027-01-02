@@ -59,6 +59,7 @@ export default function BuyPolicyPage() {
             {eligible.map((v) => <option key={v.vehicle_id} value={v.vehicle_id}>{v.plate_number} · {v.vehicle_type}</option>)}
           </select>
         </Field>
+        {eligible.length === 0 && <p className="muted">Bạn chưa có xe nào đủ điều kiện mua bảo hiểm.</p>}
         {vehicleId && !vid && (
           <div className="card warn" role="alert">Xe này không mua được bảo hiểm: không phải xe của bạn hoặc không ở trạng thái Bình thường. Hãy chọn xe khác.</div>
         )}

@@ -1,5 +1,6 @@
 import { date } from "../../utils/format";
 export default function OwnershipTimeline({ items }) {
+  if (!items.length) return <p className="muted">Chưa có dữ liệu chủ sở hữu.</p>;
   return (
     <div className="tl">
       {items.map((o, i) => (

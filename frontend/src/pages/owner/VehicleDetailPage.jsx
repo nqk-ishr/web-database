@@ -13,9 +13,9 @@ import { money, date } from "../../utils/format";
 export default function VehicleDetailPage() {
   const { id } = useParams();
   const { data: v, isLoading, error, refetch } = useVehicle(id);
-  const { data: owners = [] } = useOwnership(id);
-  const { data: events = [] } = useVehicleHistory(id);
-  const { data: requests } = useMyRequests();
+  const ownership = useOwnership(id);
+  const history = useVehicleHistory(id);
+  const { data: requests, isLoading: requestsLoading, error: requestsError, refetch: refetchRequests } = useMyRequests();
   if (isLoading) return <Loading />;
   if (error || !v) return <ErrorBox error={error ?? new Error("Không tìm thấy xe")} onRetry={refetch} />;
 
@@ -24,6 +24,9 @@ export default function VehicleDetailPage() {
   const openReq = openRequestFor(requests, v.vehicle_id);
   const transferBlock = transferBlockReason(v) ?? (openReq ? "Xe đang có một hồ sơ chưa xử lý xong." : null);
   const p = v.policy;
+  const violations = v.blocking_violations ?? v.unpaid_violations;
+  // Chưa biết xe có hồ sơ đang mở hay không thì chưa cho sang tên
+  const checking = requestsLoading || Boolean(requestsError);
   return (
     <>
       <div><p className="muted"><Link to="/">Xe của tôi</Link> /</p>
@@ -36,10 +39,10 @@ export default function VehicleDetailPage() {
             <dt>Số máy</dt><dd>{v.engine_number}</dd>
             <dt>Năm sản xuất</dt><dd>{v.manufacture_year}</dd>
           </dl>
-          {v.unpaid_violations > 0 && <p><Link to={`/violations?vehicle_id=${v.vehicle_id}`}><span className="badge bad">{v.unpaid_violations} vi phạm chưa nộp</span></Link></p>}
+          {violations > 0 && <p><Link to={`/violations?vehicle_id=${v.vehicle_id}`}><span className="badge bad">{violations} vi phạm chưa hoàn tất</span></Link></p>}
         </section>
         <section className="card"><h2>Hành động</h2>
-          {transferBlock
+          {transferBlock || checking
             ? <button className="btn" type="button" disabled>Sang tên xe</button>
             : <Link className="btn" to={`/transfer/${v.vehicle_id}`}>Sang tên xe</Link>}
           {blocked
@@ -48,6 +51,8 @@ export default function VehicleDetailPage() {
           {p && p.status === "active" && policyState(p) === "active"
             ? <Link className="btn btn2" to={`/claims/new?policy_id=${p.policy_id}`}>Gửi yêu cầu bồi thường</Link>
             : <button className="btn btn2" type="button" disabled title="Cần có hợp đồng bảo hiểm đang hiệu lực">Gửi yêu cầu bồi thường</button>}
+          {requestsLoading && <Loading />}
+          {requestsError && <ErrorBox error={requestsError} onRetry={refetchRequests} />}
           {transferBlock && <p className="muted">{transferBlock}{openReq && <> <Link to={`/requests/${openReq.request_id}`}>Xem hồ sơ</Link></>}</p>}
         </section>
         <section className="card"><h2>Bảo hiểm trách nhiệm dân sự</h2>
@@ -62,8 +67,10 @@ export default function VehicleDetailPage() {
         </section>
       </div>
       <div className="grid">
-        <section className="card"><h2>Lịch sử chủ sở hữu</h2><OwnershipTimeline items={owners} /></section>
-        <section className="card"><h2>Lịch sử sự kiện</h2><EventTimeline items={events} /></section>
+        <section className="card"><h2>Lịch sử chủ sở hữu</h2>{ownership.isLoading ? <Loading /> : ownership.error ? <ErrorBox error={ownership.error} onRetry={ownership.refetch} />
+            : <OwnershipTimeline items={ownership.data} />}</section>
+        <section className="card"><h2>Lịch sử sự kiện</h2>{history.isLoading ? <Loading /> : history.error ? <ErrorBox error={history.error} onRetry={history.refetch} />
+            : <EventTimeline items={history.data} />}</section>
       </div>
     </>
   );
