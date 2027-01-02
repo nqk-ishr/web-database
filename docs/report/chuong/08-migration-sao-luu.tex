@@ -1,5 +1,4 @@
 \chapter{Migration, sao lưu và khôi phục}
-\nguoiviet{Huế}{Khánh}
 
 \section{Quản lý phiên bản schema}
 \begin{table}[H]
@@ -17,16 +16,77 @@ Phiên bản & Nội dung \\
 \bottomrule
 \end{tabularx}
 \end{table}
-\begin{huongdan}
-Trình bày: chạy migration trên CSDL đã có dữ liệu, lùi rồi tiến lại, dữ liệu cũ giữ nguyên. Nêu cách xử lý khi migration lỗi giữa chừng (mỗi migration là một transaction).
-\end{huongdan}
-\canviet{cách chạy, kiểm tra dữ liệu cũ và phương án khi lỗi}
+
+Schema được quản lý bằng Alembic. Bản \code{0001} nạp \code{schema.sql}, các bản sau viết bằng SQL, mỗi bản có hàm \code{upgrade()} và \code{downgrade()}. Bảng \code{alembic_version} lưu phiên bản hiện tại. Khi triển khai bằng Docker, image \code{Dockerfile.migrate} chạy \texttt{alembic upgrade head} trước khi Backend khởi động.
+
+\subsection{Cách chạy}
+{\small
+\begin{verbatim}
+cd database
+pip install -r requirements-migrations.txt
+export DATABASE_URL=postgresql://<user>:<password>@<host>:<port>/<db>
+alembic current          # xem phiên bản hiện tại
+alembic upgrade head     # áp dụng các phiên bản còn thiếu
+alembic downgrade -1     # lùi một bước
+\end{verbatim}}
+
+\subsection{Kiểm tra dữ liệu cũ}
+Thử trên CSDL đã nạp \code{schema.sql} và \code{seed.sql}, so sánh mã băm nội dung của 16 bảng gốc trước và sau:
+\begin{itemize}
+\item Nâng lên \code{head}: dữ liệu 16 bảng không đổi.
+\item Lùi một bước (\code{0005} về \code{0004}) rồi tiến lại: chỉ hai chỉ mục bị xóa và tạo lại.
+\item Lùi về \code{0001} rồi tiến lại: dữ liệu 16 bảng gốc vẫn không đổi.
+\end{itemize}
+Lưu ý: lùi qua \code{0003} và \code{0002} sẽ xóa bảng \code{attachments} và \code{audit_log} cùng dữ liệu trong đó; tiến lại chỉ tạo bảng rỗng. Vì vậy phải sao lưu trước khi lùi. Lùi qua \code{0001} xóa toàn bộ dữ liệu nên bị chặn, trừ khi đặt \code{ALLOW_DESTRUCTIVE_DOWNGRADE=1}.
+
+\subsection{Khi migration lỗi giữa chừng}
+\code{env.py} bọc cả lần chạy \texttt{alembic upgrade} trong một transaction. Thử bằng cách cố ý gây lỗi ở \code{0005}:
+\begin{itemize}
+\item CSDL đã nạp sẵn \code{schema.sql}: toàn bộ các bước của lần chạy đó được hoàn tác, kể cả \code{0002} đến \code{0004}.
+\item CSDL trống: \code{schema.sql} có lệnh \code{COMMIT} riêng nên 16 bảng gốc vẫn còn, các bước sau được hoàn tác. Chạy lại thì \code{0001} được bỏ qua và nâng được lên \code{0005}.
+\end{itemize}
+Cách xử lý: đọc thông báo lỗi, kiểm tra bằng \texttt{alembic current}, sửa migration rồi chạy lại. Nếu dữ liệu đã bị ảnh hưởng thì khôi phục từ bản sao lưu vào CSDL mới.
 
 \section{Sao lưu và khôi phục}
 Nhóm sao lưu bộ dữ liệu lớn rồi khôi phục sang một CSDL khác. Số dòng của 16 bảng khớp nhau; 74 chỉ mục, 109 ràng buộc và 18 trigger đều còn đủ.
-\begin{huongdan}
-Còn thiếu ở \code{docs/evidence/06}: sao lưu tệp tải lên, và so sánh hai bảng \code{audit_log}, \code{attachments}. Bổ sung xong thì cập nhật đoạn trên.
-\end{huongdan}
-\canviet{quy trình, lịch sao lưu và kết quả đối chiếu tệp}
+
+\subsection{Quy trình}
+Script \code{database/scripts/backup_restore.sh} lấy thông tin kết nối từ các biến \code{PGHOST}, \code{PGPORT}, \code{PGUSER}, \code{PGDATABASE}:
+{\small
+\begin{verbatim}
+scripts/backup_restore.sh backup
+scripts/backup_restore.sh restore <file.dump>
+scripts/backup_restore.sh verify
+\end{verbatim}}
+\begin{itemize}
+\item \code{backup}: dùng \code{pg_dump -Fc} tạo bản sao lưu nén, kèm một tệp schema dạng văn bản, lưu trong thư mục \code{backup/}.
+\item \code{restore}: tạo lại CSDL \code{<tên>_restored} rồi nạp bản sao lưu, không ghi đè CSDL đang chạy.
+\item \code{verify}: so sánh số dòng, mã kiểm tra của vi phạm, giao dịch và view, cùng số chỉ mục, ràng buộc, trigger.
+\end{itemize}
+
+\subsection{Tệp tải lên và lịch sao lưu}
+\code{pg_dump} chỉ sao lưu thông tin trong bảng \code{attachments}, không gồm nội dung tệp trên đĩa. Thư mục tệp phải được nén riêng, ngay sau khi sao lưu CSDL:
+{\small
+\begin{verbatim}
+tar -czf uploads.tar.gz -C <thư_mục_tệp_tải_lên> .
+\end{verbatim}}
+Lịch đề xuất: sao lưu CSDL và tệp hằng ngày vào giờ ít người dùng, sao lưu thêm trước mỗi lần chạy migration; giữ 7 bản ngày và 4 bản tuần, có một bản đặt ở máy khác; thử khôi phục mỗi tháng.
+
+\subsection{Đối chiếu bổ sung}
+Script \code{verify} chưa so sánh \code{audit_log} và \code{attachments}, nên hai bảng này được kiểm tra riêng. Dữ liệu dùng để thử là 1.000 dòng nhật ký, 100 dòng tệp đính kèm và 100 tệp mô phỏng.
+
+\begin{table}[H]
+\caption{Đối chiếu sau khôi phục}
+\small
+\begin{tabularx}{\textwidth}{Y l l}
+\toprule
+Đối tượng & Gốc / khôi phục & Kết quả \\
+\midrule
+\code{audit_log} & 1.000 / 1.000 dòng & Mã băm khớp \\
+\code{attachments} & 100 / 100 dòng & Mã băm khớp \\
+Tệp mô phỏng & 100 / 100 tệp & Nội dung khớp \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 Minh chứng: \minhchung{docs/evidence/06-migration-backup-restore.md}.
