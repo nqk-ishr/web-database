@@ -88,7 +88,9 @@ export default function NewClaimPage() {
           </Field>
           {policyId && !policy && <div className="card warn" role="alert">Hợp đồng này không nhận được yêu cầu: không phải hợp đồng của bạn hoặc đã hết hiệu lực. Hãy chọn hợp đồng khác.</div>}
 
-          {policy && (
+          {policy && ownership.isLoading && <Loading />}
+          {policy && ownership.error && <ErrorBox error={ownership.error} onRetry={ownership.refetch} />}
+          {policy && ownership.data && (
             <>
               <p className="muted">Hiệu lực {date(policy.start_date)} – {date(policy.end_date)} · Hạn mức {money(policy.liability_limit)}</p>
               <fieldset className="radios">

@@ -55,7 +55,22 @@ Môi trường chạy thử ngày 02/01/2027: PostgreSQL 16, backend uvicorn, we
 
 ## Trạng thái đang tải, không có dữ liệu, lỗi
 
-Đã thử bằng cách giữ, làm rỗng hoặc trả lỗi 500 cho API: xe, hồ sơ, vi phạm, hợp đồng, bồi thường (đủ 3 trạng thái). Trang sang tên đã thử đang tải và lỗi; danh sách gói bảo hiểm đã thử đang tải và lỗi. Các trang chi tiết chưa thử.
+Đã thử bằng trình duyệt tự động: giữ API (đang tải), trả lỗi 500 (lỗi), trả danh sách rỗng hoặc lỗi 404 (trống hoặc không tìm thấy). Mọi trường hợp dưới đây đạt.
+
+| Trang | API đã thử | Đang tải | Lỗi | Rỗng / không tìm thấy |
+|---|---|---|---|---|
+| Xe, hồ sơ, vi phạm, hợp đồng, bồi thường (danh sách) | danh sách tương ứng | Đạt | Đạt | Đạt |
+| Chi tiết xe | xe, lịch sử sở hữu, lịch sử sự kiện, hồ sơ của tôi | Đạt | Đạt | Đạt |
+| Chi tiết hồ sơ | hồ sơ, tệp đính kèm | Đạt | Đạt | Đạt |
+| Chi tiết vi phạm | vi phạm | Đạt | Đạt | Đạt (404) |
+| Chi tiết hợp đồng | hợp đồng | Đạt | Đạt | Đạt (404) |
+| Chi tiết bồi thường | yêu cầu, tệp đính kèm | Đạt | Đạt | Đạt |
+| Đăng ký xe | loại xe | Đạt | Đạt | Đạt |
+| Sang tên | xe, hồ sơ của tôi | Đạt | Đạt | Đạt |
+| Mua bảo hiểm | xe, hợp đồng, gói bảo hiểm | Đạt | Đạt | Đạt |
+| Gửi yêu cầu bồi thường | hợp đồng, xe, yêu cầu, lịch sử sở hữu | Đạt | Đạt | Đạt |
+
+Ảnh tiêu biểu:
 
 - Đang tải: hiện "Đang tải…".
 
@@ -73,7 +88,10 @@ Môi trường chạy thử ngày 02/01/2027: PostgreSQL 16, backend uvicorn, we
 
 | Lỗi | Cách sửa |
 |---|---|
-| Vi phạm "Đã xác minh" (chưa nộp được) bị mời "nộp phạt" ở trang chủ | Đổi thành "vi phạm chưa hoàn tất" và "Xem vi phạm" |
+| Trang chủ, thẻ xe và chi tiết xe chỉ đếm vi phạm "Đã thông báo": xe có vi phạm "Đã xác minh" vẫn báo không có vi phạm | Đếm bằng `blocking_violations` (đã xác minh và đã thông báo), ghi "vi phạm chưa hoàn tất"; đã kiểm tra với `hieu.chau`, xe 51H-789.01 |
+| Chi tiết xe không xử lý đang tải, lỗi của lịch sử sở hữu, lịch sử sự kiện và hồ sơ của tôi | Thêm trạng thái đang tải, lỗi, rỗng; chưa tải được hồ sơ thì chưa cho sang tên |
+| Gửi yêu cầu bồi thường không báo khi lịch sử sở hữu đang tải hoặc lỗi | Thêm trạng thái đang tải, lỗi |
+| Đăng ký xe, mua bảo hiểm không có thông báo khi danh sách rỗng | Thêm thông báo |
 | Chi tiết vi phạm "Đã xác minh" không giải thích vì sao không có nút nộp | Thêm dòng giải thích |
 | `dev:owner` và `dev:staff` chạy cùng lúc bị lỗi 504, trang trắng (chung cache Vite) | Tách `cacheDir` theo từng cổng |
 

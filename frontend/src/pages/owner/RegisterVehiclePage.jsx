@@ -69,6 +69,7 @@ export default function RegisterVehiclePage() {
             {types.data.map((t) => <option key={t.vehicle_type_id} value={t.vehicle_type_id}>{vehicleTypeLabel(t)}</option>)}
           </select>
         </Field>
+        {types.data.length === 0 && <p className="muted">Hiện chưa có loại xe nào để đăng ký.</p>}
         <Field label="Số khung" error={errs.chassis_number} hint="In hoa tự động, tối đa 30 ký tự"><input value={f.chassis_number} onChange={set("chassis_number")} /></Field>
         <Field label="Số máy" error={errs.engine_number} hint="In hoa tự động, tối đa 30 ký tự"><input value={f.engine_number} onChange={set("engine_number")} /></Field>
         <Field label="Năm sản xuất" error={errs.manufacture_year}><input inputMode="numeric" value={f.manufacture_year} onChange={set("manufacture_year")} /></Field>
